@@ -1,5 +1,7 @@
 # Varjo XR-4 MR 기능 검증 레퍼런스 (CXMR 템플릿 기준)
 
+> 지금 쓰는 버전: **VarjoOpenXR 1.2.8 / UE 5.8.4** (2026-12-30 교체, §0.1. 헤드셋 `not-tested`)
+>
 > 최종 검증: 2026-07-15 / 대상: **VarjoOpenXR 플러그인 v1.2.7** (`.uplugin` EngineVersion 5.7.0, Win64 전용) / 프로젝트 UE 5.7.4 / 하드웨어 **XR-4 (2023, HS-10: inside-out only, fixed focus)**
 
 ## 0. 이 문서의 사용법 — 신뢰 위계 (중요)
@@ -15,6 +17,13 @@
 | 4 | LLM이 요약한 핸드오프 문서 | **사용 금지** — 경고 삭제·트랙 혼합·시그니처 오류 다수 (§13) |
 
 **규칙: 1과 2~4가 충돌하면 무조건 1이 이긴다.** 새 주장은 소스에서 확인하고 나서 쓴다.
+
+### 0.1 플러그인 1.2.8로 교체 (2026-12-30, UE 5.8)
+
+- **출처**: `github.com/varjocom/VarjoUnrealOpenXRExamples`의 `5.8-dev` 브랜치 커밋 `463ad05`("Add Varjo OpenXR plugin 1.2.8 and examples for UE 5.8"). 정식 태그 `5.8-1.2.8`에는 예제만 있고 플러그인이 없다. 정식 배포는 Fab이며, 같은 날 developer.varjo.com에는 1.2.7까지만 있었다. Varjo README는 dev 브랜치를 실사용에 권하지 않는다. Fab판과 같은지는 비교하지 못했다.
+- **1.2.7과 다른 점**: UE 5.8의 `GetInteractionProfiles` 대응(`VarjoController.cpp`), 경고 수정, OpenXR 헤더 갱신. Blueprint 함수와 동작은 같다. 이 문서의 1.2.7 확인 내용은 그대로 유효하지만 줄 번호는 조금 다를 수 있다.
+- **우리가 더한 수정 두 곳(1.2.8 원본에도 버그가 남아 있다)**: `VarjoHandInteraction.cpp`의 `LeftAim` 분기를 `else if`로, `VarjoMarkersPlugin.cpp`의 `XrMarkerSpaceCreateInfoVARJO spaceInfo{}` 초기화. 다음에 플러그인을 바꿀 때 다시 넣는다.
+- **UE 5.8 QuadView 유령 그림자**: 1.2.8 CHANGELOG에 컨트롤러 모델에서 생긴다고 나온다. 보이면 `r.Shadow.Preshadows 0`으로 없앤다. 기본 렌더 설정이 바뀌는 것이라 아직 넣지 않았다. 헤드셋에서 확인한 뒤 정한다.
 
 ---
 

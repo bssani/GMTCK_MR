@@ -214,6 +214,8 @@ bool FCXMRPlaceThenNudgeTest::RunTest(const FString& Parameters)
 	if (!Controller->PlayerCameraManager)
 	{
 		Controller->PlayerCameraManager = Fixture.World->SpawnActor<APlayerCameraManager>();
+		// 주인 없는 카메라 매니저는 UE 5.8 렌더 경로에서 assert로 멈춤.
+		Controller->PlayerCameraManager->InitializeFor(Controller);
 	}
 	Fixture.Placement->SetMarkerProfile(MakeMarkerProfile());
 	SendMarker(Fixture.Placement, 1, FVector(100, 0, 0));

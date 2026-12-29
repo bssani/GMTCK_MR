@@ -77,7 +77,8 @@ cxmr_present="false"
 [ -d "$project_root/Plugins/CXMR" ] && cxmr_present="true"
 
 agent_present="false"
-[ -d "$project_root/Plugins/UnrealAgent" ] && agent_present="true"
+grep -A1 '"Name": "ModelContextProtocol"' "$project_root/$uproject_filename" 2>/dev/null \
+  | grep -q '"Enabled": true' && agent_present="true"
 
 debug "root=$project_root uproject=$uproject_filename engine=$engine_version cxmr=$cxmr_present agent=$agent_present"
 
@@ -103,7 +104,7 @@ context="$context Close the Unreal Editor before any git branch switch, merge, o
 context="$context \`.uasset\` files and a mid-operation failure leaves the working tree half-written."
 
 if [ "$agent_present" = "true" ]; then
-  context="$context The UnrealAgent plugin provides an in-editor MCP server (editor ops via Python and toolsets);"
+  context="$context Unreal's built-in ModelContextProtocol plugin provides the in-editor MCP server (\`unreal-mcp\`);"
   context="$context it is only reachable while the editor is running, so C++ rebuilds and editor-driven work cannot overlap."
 fi
 

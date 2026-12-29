@@ -1,24 +1,25 @@
 {
 	"FileVersion": 3,
-	"Version": 127,
-	"VersionName": "1.2.7",
+	"Version": 128,
+	"VersionName": "1.2.8",
 	"FriendlyName": "Varjo OpenXR",
 	"Description": "Varjo OpenXR plugin provides support for Varjo OpenXR extensions.",
 	"Category": "Virtual Reality",
 	"CreatedBy": "Varjo",
 	"CreatedByURL": "http://www.varjo.com",
 	"DocsURL": "https://developer.varjo.com/docs/unreal/ue5/unreal5",
-	"MarketplaceURL": "com.epicgames.launcher://ue/marketplace/product/1804011a48a743cbbeb9336edcafe923",
+	"MarketplaceURL": "com.epicgames.launcher://fab/listings/aac38f51-491b-4b92-95bf-8ce04311a2ff",
 	"SupportURL": "",
-	"EngineVersion": "5.7.0",
 	"CanContainContent": true,
-	"Installed": true,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
 	"Modules": [
 		{
 			"Name": "VarjoOpenXR",
 			"Type": "Runtime",
 			"LoadingPhase": "PostConfigInit",
-			"PlatformAllowList": [
+			"WhitelistPlatforms": [
 				"Win64"
 			]
 		},
@@ -26,7 +27,7 @@
 			"Name": "VarjoOpenXRRuntimeSettings",
 			"Type": "Runtime",
 			"LoadingPhase": "PostConfigInit",
-			"PlatformAllowList": [
+			"WhitelistPlatforms": [
 				"Win64"
 			]
 		},
@@ -34,7 +35,7 @@
 			"Name": "VarjoOpenXREditor",
 			"Type": "Editor",
 			"LoadingPhase": "PostEngineInit",
-			"PlatformAllowList": [
+			"WhitelistPlatforms": [
 				"Win64"
 			]
 		},
@@ -42,7 +43,7 @@
 			"Name": "VarjoHandInteraction",
 			"Type": "Runtime",
 			"LoadingPhase": "PostConfigInit",
-			"PlatformAllowList": [
+			"WhitelistPlatforms": [
 				"Win64"
 			]
 		}
