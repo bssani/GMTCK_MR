@@ -1,5 +1,7 @@
 # 작업 명세
 
+> **2026-12-29부터 새 작업은 이 파일을 쓰지 않는다.** 구현은 Claude, 검토는 Codex가 하고 기록은 커밋 본문에 남긴다([AGENTS.md](../../AGENTS.md) "작업 방식"). 아래는 이전 방식의 설명이고, 이 폴더의 결정은 계속 유효하다.
+
 Claude가 쓰고 Codex가 구현하는 작업 단위다. 파일 하나가 브랜치 하나(`codex/<파일 이름>`)다. 규칙은 [AGENTS.md](../../AGENTS.md), 흐름은 [Agent-Workflow §1](../Agent-Workflow.md#1-역할과-흐름).
 
 파일 이름: `<짧은-영문-이름>.md` (예: `dynamic-object-follow.md`). 리뷰는 같은 이름으로 [Docs/Reviews/](../Reviews/)에 남는다.
