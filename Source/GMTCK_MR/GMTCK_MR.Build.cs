@@ -17,6 +17,7 @@ public class GMTCK_MR : ModuleRules
 			"EnhancedInput"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		// 부품(XRVehicle)과 손 연결(MRBase)은 서로 모르므로, 둘을 같이 쓰는 시험은 여기에 둠.
+		PrivateDependencyModuleNames.AddRange(new string[] { "HeadMountedDisplay", "MRBase", "XRHands", "XRVehicle" });
 	}
 }

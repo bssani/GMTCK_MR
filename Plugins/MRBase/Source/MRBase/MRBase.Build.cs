@@ -24,6 +24,8 @@ public class MRBase : ModuleRules
 			"UMG",
 			// Varjo plugin — MRBase is the single façade over its API (markers, depth, MR, view offset).
 			"VarjoOpenXR",
+			// VR 프로젝트와 같이 쓰는 손 판정. 부품(XRVehicle)에는 의존하지 않음.
+			"XRHands",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]

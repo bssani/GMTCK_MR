@@ -5,6 +5,7 @@
 #include "MRMaskingComponent.h"
 #include "MRMarkerDebugComponent.h"
 #include "MRHandDebugComponent.h"
+#include "MRHandInteractionComponent.h"
 #include "MRSpectatorComponent.h"
 #include "MRDesktopPanelComponent.h"
 #include "MRTuningWindowComponent.h"
@@ -48,6 +49,10 @@ AMRPawn::AMRPawn()
 
 	// 손 진단은 토글이 켜진 동안만 표시함.
 	HandDebug = CreateDefaultSubobject<UMRHandDebugComponent>(TEXT("HandDebug"));
+
+	// 실제 손으로 가상 부품을 밀고 잡음.
+	HandInteraction = CreateDefaultSubobject<UMRHandInteractionComponent>(TEXT("HandInteraction"));
+
 	// 관찰자 모드는 추가 카메라 비용이 있어 기본으로 끔.
 	Spectator = CreateDefaultSubobject<UMRSpectatorComponent>(TEXT("Spectator"));
 

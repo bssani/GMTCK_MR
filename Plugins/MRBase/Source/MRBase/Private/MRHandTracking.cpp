@@ -3,10 +3,13 @@
 #include "MRHandTracking.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Features/IModularFeatures.h"
 #include "HeadMountedDisplayTypes.h"
 #include "IHandTracker.h"
+#include "IOpenXRHMD.h"
+#include "IXRTrackingSystem.h"
 #include "Kismet/GameplayStatics.h"
 
 namespace
@@ -24,6 +27,13 @@ namespace
 			return nullptr;
 		}
 		return &Features.GetModularFeature<IHandTracker>(Feature);
+	}
+
+	// 세션이 멈추면 엔진이 추적 여부를 갱신하지 않아 마지막 손이 계속 잡힌 것으로 남음(OpenXRHandTracking.cpp:248).
+	bool IsHandSessionStopped()
+	{
+		const IOpenXRHMD* OpenXR = GEngine && GEngine->XRSystem.IsValid() ? GEngine->XRSystem->GetIOpenXRHMD() : nullptr;
+		return OpenXR && !OpenXR->IsRunning();
 	}
 }
 
@@ -73,7 +83,7 @@ bool MRHands::GetHeadTransform(const UWorld* World, FTransform& OutHead)
 bool MRHands::GetJoints(const UWorld* World, EControllerHand Hand, TArray<FVector>& OutPositions, TArray<FQuat>& OutRotations, TArray<float>& OutRadii)
 {
 	IHandTracker* Tracker = FindTracker();
-	if (!Tracker)
+	if (!Tracker || IsHandSessionStopped())
 	{
 		return false;
 	}

@@ -388,6 +388,37 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 
 ---
 
+## 3-4. 손으로 미는 가상 문
+
+실물이 없는 부품을 실제 손으로 움직인다. 부품은 공용 플러그인 `XRVehicle`, 손 판정은 `XRHands`가 맡고, `BP_MRPawn`의 `HandInteraction`이 Varjo 손 추적을 여기에 연결한다.
+**헤드셋에서는 아직 확인하지 않았다(`not-tested`).** 확인 순서는 [체크리스트 §8-1](Headset-Test-Checklist.md#8-1-손으로-문-밀기-not-tested).
+
+### 예제 레벨로 바로 시험하기
+
+1. `/Game/Map/L_VirtualDoor`를 열고 VR Preview를 누른다.
+2. 문이 있을 자리를 보고 `E`를 누른다. 문이 70 cm 앞에 사용자를 향해 선다. 넘버패드로 옮길 수 있다(§3-1). 이 레벨은 위치를 저장하지 않는다.
+3. 손바닥으로 문을 민다. 닿은 동안 문이 초록색이 되고, 반대쪽으로 최대 80도까지 돌아간다. 손을 떼면 그 자리에 멈춘다.
+4. 닫으려면 문 뒤쪽 면을 민다.
+
+문은 폭 90 cm, 높이 100 cm, 두께 4 cm의 단순한 판이다. 실제 차량 문의 치수가 아니다.
+
+### 직접 만드는 법
+
+1. `/Game/` 아래에 Blueprint를 만들고 부모로 **XRPushPart**를 고른다. `/Game/Examples/BP_VirtualDoor`를 복제해도 된다.
+2. 노란 화살표(`Axis`)를 경첩 선에 맞춘다. 문 메시는 `Mover` 아래에 둔다.
+3. `ContactBox`를 문 면에 맞춘다. 초록색 화살표가 앞면이다.
+4. `Min Value`·`Max Value`에 각도를 넣는다. `Setup → Preview`를 켜면 플레이하지 않고 움직여 볼 수 있다. 잘못된 설정은 `Problems`에 나온다.
+5. 차와 함께 움직이게 하려면 차량 Blueprint 안에 Child Actor로 넣거나, 레벨에서 차량 Root 액터 아래에 붙인다.
+
+### 알아둘 것
+
+- **실제 손은 가상 문에서 멈추지 않는다.** 문이 손을 따라 밀려난다. 끝까지 열린 문을 계속 밀어 20 cm(`Break Depth`) 넘게 들어가면 접촉이 풀린다.
+- 손 추적이 0.5초 안에, 놓친 자리에서 5 cm 안으로 돌아오면 밀던 것이 이어진다. 아니면 접촉이 풀리고 문은 그 자리에 멈춘다.
+- 손이 문 앞이나 뒤에 가려 보이는 방식은 Varjo Base Occlusion이 정한다(§2-1). 문 판정은 가림 설정과 상관없다.
+- 손이 닿기 전이나 지나서 반응하면 문이 아니라 손 위치가 어긋난 것이다. `Snap hand to marker`로 맞춘다([체크리스트 §8](Headset-Test-Checklist.md#8-손-추적--h-키)).
+
+---
+
 ## 4. 차량 추가 / 교체
 
 ### 차량 프로파일 (`UMRVehicleProfile`)
@@ -619,6 +650,7 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 MRBase에 없�
 | 패널의 Mixed Reality가 안 켜진다 | CVar를 못 찾은 것. 로그에 `LogMRBase: Warning: Mixed reality toggle ignored` |
 | 손이 허공에 얼어붙어 있다 | 그럴 수 없다 — 추적이 끊기면 그리지 않는다. 보인다면 실제로 추적 중이다 |
 | `H`를 눌러도 손이 안 나온다 | 로그 `LogMRHands: Hand tracker present: NO`면 `OpenXRHandTracking` 플러그인. `present: yes`인데 `hand data received: left no, right no`이고 5초 뒤 `No hand data from the OpenXR runtime` 경고가 뜨면 **앱이 아니라 런타임이 손을 한 번도 보내지 않은 것**이다 → Varjo Base > Settings > System > Experimental > Hand tracking(Varjo / Ultraleap, Ultraleap이면 추적 서비스도)을 확인하고 플레이를 다시 시작한다 |
+| 손으로 밀어도 가상 문이 안 움직인다 | `H`로 손이 잡히는지 먼저 본다. 잡히면 문의 `Locked`와 `Setup → Problems`, Pawn이 `BP_MRPawn`인지 본다 (§3-4) |
 | 캘리브 후 다른 마커가 안 잡힌다 | `Stop Marker Tracking When Calibrated`가 켜져 있다 → 끈다 |
 | **넘버패드를 눌러도 차가 안 움직인다** | ① **NumLock 확인** ② 로그에 `Marker offset adjusted`가 찍히는지 본다. 안 찍히면 입력이 도달하지 않은 것이고, 찍히는데 안 움직이면 배치 계산 쪽이다 |
 | 재시작하면 캘리브레이션이 사라진다 | `Saved/MRBase/MarkerCalib_*.json`이 있는지 확인. 없으면 저장이 안 된 것 — `MR.SaveCalibration`을 치면 경로가 로그에 찍힌다 (§3-1) |

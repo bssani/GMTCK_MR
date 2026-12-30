@@ -16,6 +16,7 @@ class UMRVarjoInputComponent;
 class UMRMaskingComponent;
 class UMRMarkerDebugComponent;
 class UMRHandDebugComponent;
+class UMRHandInteractionComponent;
 class UMRSpectatorComponent;
 class UMRDesktopPanelComponent;
 class UMRTuningWindowComponent;
@@ -46,6 +47,9 @@ public:
 
 	/** Headset verification instrument. Draws the tracked hand skeleton; toggled with H. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MR|Debug") TObjectPtr<UMRHandDebugComponent> HandDebug;
+
+	/** Lets the tracked real hands push and grab virtual parts such as doors. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MR|Pawn") TObjectPtr<UMRHandInteractionComponent> HandInteraction;
 
 	/** What the monitor shows: the headset mirror, a smoothed view, or an orbit of the vehicle. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "MR|UI") TObjectPtr<UMRSpectatorComponent> Spectator;
