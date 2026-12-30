@@ -148,6 +148,19 @@ bool UMRTuningSubsystem::ResetToDefault(FName Id)
 	return bApplied;
 }
 
+bool UMRTuningSubsystem::GetSavedValue(FName Id, float& OutValue) const
+{
+	const float* Saved = SavedValues.Find(Id);
+	if (Saved) { OutValue = *Saved; }
+	return Saved != nullptr;
+}
+
+void UMRTuningSubsystem::SaveValue(FName Id, float Value)
+{
+	SavedValues.Add(Id, Value);
+	SaveToDisk();
+}
+
 bool UMRTuningSubsystem::IsTunableEnabled(FName Id) const
 {
 	const FMRTunable* Tunable = Find(Id);

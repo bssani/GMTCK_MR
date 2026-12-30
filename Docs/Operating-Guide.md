@@ -419,6 +419,47 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 
 ---
 
+## 3-5. 실물 문을 따라 열리는 가상 문
+
+실물 문에 마커를 붙이면, 실물을 여닫는 만큼 가상 문이 같은 각도로 열린다. 이전 모델 실차에 새 디자인을 덮어 볼 때나 문이 달린 벅에서 쓴다. 실물 문이 없으면 §3-4를 쓴다.
+**헤드셋에서는 아직 확인하지 않았다(`not-tested`).** 확인 순서는 [체크리스트 §15-7](Headset-Test-Checklist.md#15-7-실물-문을-따라-열리는-가상-문-not-tested).
+
+마커에서는 **경첩 둘레의 각도만** 읽는다. 가상 문은 경첩에서 벗어나지 않고, 마커를 비스듬히 붙여도 된다. 후드·테일게이트처럼 경첩으로 도는 것에도 쓸 수 있다.
+
+### 예제 레벨로 바로 시험하기
+
+경첩이 세로인 실물 문이면 된다. 캐비닛 문이나 방문도 좋다.
+
+1. 문의 손잡이 쪽 면에 마커 300을 붙인다. 번호가 다르면 PIE를 멈춘 상태에서 `BP_MarkerDoor`의 `Marker Id`를 바꾼다.
+2. `/Game/Map/L_MarkerDoor`를 열고 VR Preview를 누른다.
+3. 실물 문을 **닫고** 정면에 서서 `E`를 누른다. 가상 문이 70 cm 앞에 선다. 경첩은 왼쪽이다.
+4. 넘버패드로 가상 문의 경첩을 실물 경첩에 맞춘다(§3-1). 이 레벨은 위치를 저장하지 않는다.
+5. 마커가 보이는 상태로 고급 창 Calibration → **Set doors closed**의 `Run`을 누른다. `1 of 1 set`이 나오면 된다.
+6. 실물 문을 여닫는다.
+
+가상 문은 폭 90 cm, 높이 100 cm의 단순한 판이다. 실물 크기와 달라도 각도는 맞는다. 경첩이 오른쪽인 문이면 레벨에서 `BP_MarkerDoor`를 경첩 자리로 옮기고 Z축으로 180도 돌린다.
+
+### 차량에 넣는 법
+
+1. `/Game/` 아래에 Blueprint를 만들고 부모로 **MR Marker Door**를 고른다. `/Game/Examples/BP_MarkerDoor`를 복제해도 된다.
+2. 문 메시를 `Mover` 아래에 **닫힌 자세로** 둔다. 액터 원점이 경첩이고 파란 화살표(Z)가 경첩 축이다. 문 메시가 차체와 나뉘어 있어야 한다.
+3. `Marker Id`에 번호를 넣는다. 차량 보정 마커와 다른 번호를 쓴다. 문마다 번호가 달라야 한다.
+4. `Min Angle`·`Max Angle`에 열리는 범위를 넣는다. 0이 닫힘이다. 여는 방향은 부호로 정한다.
+5. 차량 Blueprint 안에 Child Actor로 넣고 경첩 자리에 놓는다. 이렇게 하면 차량마다 문과 닫힌 기준이 따로 있다. 레벨에서 차량 Root 액터 아래에 붙이면 차량을 바꿔도 같은 문과 같은 기준을 쓴다.
+6. 차량 위치를 먼저 맞춘 뒤 실물 문을 모두 닫고 **Set doors closed**를 누른다.
+
+### 알아둘 것
+
+- 마커는 경첩에서 **멀리** 붙인다. 멀수록 각도가 덜 떨린다. 10 cm보다 가까우면 쓰지 않는다.
+- 닫힌 기준은 문이 붙은 액터(차량 Blueprint 또는 Root)·문 Blueprint·마커 번호별로 `Saved/MRBase/Tuning.json`에 저장되어 다음 실행에도 쓴다. 마커를 옮겨 붙였거나 차량 위치를 다시 맞춰 문이 조금 열려 보이면 다시 누른다.
+- `Set doors closed`가 거절하는 이유는 버튼 옆에 나온다. `not in view`는 마커가 안 보임, `moving`은 문이 움직이는 중, `too close to the hinge`는 경첩에 너무 가까움이다. 거절되면 이전 기준을 그대로 쓴다. 문이 여럿이면 첫 번째 이유만 나온다.
+- 마커가 가려지면 문은 마지막 각도에 멈춘다. `When Lost`를 Hide로 바꾸면 숨는다.
+- 문에 붙인 마커는 차량 위치를 맞추는 데 쓰이지 않는다. 프로필에 같은 번호가 있어도 제외된다.
+- 가상 차량의 경첩이 실물 경첩과 어긋난 만큼 많이 열었을 때 각도도 어긋난다. 차량 정렬이 먼저다.
+- 가상 문은 손을 읽지 않는다. 손으로 미는 문(§3-4)과는 다른 Blueprint다.
+
+---
+
 ## 4. 차량 추가 / 교체
 
 ### 차량 프로파일 (`UMRVehicleProfile`)
@@ -651,11 +692,12 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 MRBase에 없�
 | 손이 허공에 얼어붙어 있다 | 그럴 수 없다 — 추적이 끊기면 그리지 않는다. 보인다면 실제로 추적 중이다 |
 | `H`를 눌러도 손이 안 나온다 | 로그 `LogMRHands: Hand tracker present: NO`면 `OpenXRHandTracking` 플러그인. `present: yes`인데 `hand data received: left no, right no`이고 5초 뒤 `No hand data from the OpenXR runtime` 경고가 뜨면 **앱이 아니라 런타임이 손을 한 번도 보내지 않은 것**이다 → Varjo Base > Settings > System > Experimental > Hand tracking(Varjo / Ultraleap, Ultraleap이면 추적 서비스도)을 확인하고 플레이를 다시 시작한다 |
 | 손으로 밀어도 가상 문이 안 움직인다 | `H`로 손이 잡히는지 먼저 본다. 잡히면 문의 `Locked`와 `Setup → Problems`, Pawn이 `BP_MRPawn`인지 본다 (§3-4) |
+| 실물 문을 열어도 가상 문이 안 열린다 | 문 위 라벨을 본다. `waiting`·`lost`면 마커가 안 보이는 것, `closed position not set`이면 문을 닫고 고급 창 Calibration의 `Set doors closed`를 누른다 (§3-5) |
 | 캘리브 후 다른 마커가 안 잡힌다 | `Stop Marker Tracking When Calibrated`가 켜져 있다 → 끈다 |
 | **넘버패드를 눌러도 차가 안 움직인다** | ① **NumLock 확인** ② 로그에 `Marker offset adjusted`가 찍히는지 본다. 안 찍히면 입력이 도달하지 않은 것이고, 찍히는데 안 움직이면 배치 계산 쪽이다 |
 | 재시작하면 캘리브레이션이 사라진다 | `Saved/MRBase/MarkerCalib_*.json`이 있는지 확인. 없으면 저장이 안 된 것 — `MR.SaveCalibration`을 치면 경로가 로그에 찍힌다 (§3-1) |
 | Learn이 아무것도 안 한다 | 마커가 하나도 안 잡혔다 — 마커 추적이 켜졌는지, 튜닝 창 `Calibration markers`의 `in view` 수를 본다. 로그에 이유가 찍힌다 |
-| 문을 열었더니 차가 튄다 | 문에 마커가 붙어 있다. 움직이는 부품에는 붙이면 안 된다 (§3-1) |
+| 문을 열었더니 차가 튄다 | 차량 보정 마커가 문에 붙어 있다. 보정 마커는 움직이는 부품에 붙이면 안 된다 (§3-1). 문을 따라가게 하려면 다른 번호로 §3-5를 쓴다 |
 | 모니터 화면에 실제 방이 안 나온다 | 정상 — 관전 카메라에는 패스스루가 없다. Monitor를 `Headset mirror`로 |
 | **플레이를 누르자마자 에디터가 꺼진다** — 콜스택 `VarjoOpenXR` → `UVarjoOpenXRFunctionLibrary::SetViewOffset` → `MRTuningWindowComponent` | 09-15 수정 전 빌드의 버그다. 튜닝 창이 저장된 View offset을 헤드셋 세션이 뜨기 전에 보냈고, Varjo 런타임이 빈 세션을 읽다 죽었다. 최신을 받아 빌드한다. 빌드 전까지는 `Saved/MRBase/Tuning.json`에서 `"MR.ViewOffset"` 줄을 지운다. 지금은 세션이 뜬 뒤에 적용되고 로그에 `View offset ... will be applied once the headset session is running`이 찍힌다 |
 

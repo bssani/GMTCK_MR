@@ -78,8 +78,14 @@ void AMRMarkerFollower::EndPlay(const EEndPlayReason::Type Reason)
 		Subsystem->OnMarkerMoved.RemoveDynamic(this, &AMRMarkerFollower::HandleMarkerPose);
 		Subsystem->OnMarkerLost.RemoveDynamic(this, &AMRMarkerFollower::HandleMarkerLost);
 		Subsystem->OnMarkerTrackingChanged.RemoveDynamic(this, &AMRMarkerFollower::HandleTrackingChanged);
+		// 차량 교체는 새 차량을 먼저 만듦. 같은 마커를 이어받은 액터의 모드를 되돌리지 않음.
+		bool bTakenOver = false;
+		for (TActorIterator<AMRMarkerFollower> It(GetWorld()); It; ++It)
+		{
+			bTakenOver |= *It != this && It->HasActorBegunPlay() && !It->IsActorBeingDestroyed() && It->MarkerId == MarkerId;
+		}
 		EMRMarkerTrackingMode CurrentMode;
-		if (bModeApplied && Subsystem->GetMarkerTrackingMode(MarkerId, CurrentMode))
+		if (bModeApplied && !bTakenOver && Subsystem->GetMarkerTrackingMode(MarkerId, CurrentMode))
 		{
 			FMRMarkerEntry Entry;
 			const EMRMarkerTrackingMode RestoreMode = FindCalibrationEntry(Entry)
@@ -137,15 +143,18 @@ void AMRMarkerFollower::HandleMarkerPose(int32 Id, FVector Position, FRotator Ro
 	bTracked = true;
 	TryApplyTrackingMode();
 	SetActorHiddenInGame(false);
-	if (bFollow)
-	{
-		FTransform FollowPose = MarkerToActor * FTransform(Rotation, Position);
-		// 레벨에서 맞춘 박스 크기는 마커 포즈로 덮어쓰지 않음.
-		FollowPose.SetScale3D(GetActorScale3D());
-		SetActorTransform(FollowPose);
-	}
+	ReceiveMarkerPose(FTransform(Rotation, Position));
 	UpdateLabel();
 	if (bFound) { OnMarkerFound(); }
+}
+
+void AMRMarkerFollower::ReceiveMarkerPose(const FTransform& Marker)
+{
+	if (!bFollow) { return; }
+	FTransform FollowPose = MarkerToActor * Marker;
+	// 레벨에서 맞춘 박스 크기는 마커 포즈로 덮어쓰지 않음.
+	FollowPose.SetScale3D(GetActorScale3D());
+	SetActorTransform(FollowPose);
 }
 
 void AMRMarkerFollower::HandleMarkerLost(int32 Id)
@@ -188,7 +197,7 @@ void AMRMarkerFollower::UpdateLabel()
 	const bool bKnownMode = bTracked && Subsystem && Subsystem->GetMarkerTrackingMode(MarkerId, Mode);
 	const TCHAR* State = !bTracked ? (bObserved ? TEXT("lost") : TEXT("waiting"))
 		: !bKnownMode ? TEXT("mode ?") : Mode == EMRMarkerTrackingMode::Dynamic ? TEXT("Dynamic") : TEXT("Stationary");
-	Label->SetText(FText::FromString(FString::Printf(TEXT("Marker %d · %s"), MarkerId, State)));
+	Label->SetText(FText::FromString(FString::Printf(TEXT("Marker %d · %s%s"), MarkerId, State, *GetLabelNote())));
 	Label->SetTextRenderColor(bTracked ? FColor::Green : FColor::Yellow);
 	const FVector Location = GetActorLocation() + FVector(0, 0, 30);
 	Label->SetWorldLocation(Location);

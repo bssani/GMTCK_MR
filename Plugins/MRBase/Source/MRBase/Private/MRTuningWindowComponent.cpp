@@ -6,6 +6,7 @@
 #include "SMRAdvancedPanel.h"
 #include "MRControlPanelWidget.h"
 #include "MRPlacementComponent.h"
+#include "MRMarkerDoor.h"
 #include "MRMarkerProfile.h"
 #include "MRVehicleLoaderComponent.h"
 #include "MRVehicleProfile.h"
@@ -281,6 +282,13 @@ void UMRTuningWindowComponent::RegisterCoreTunables()
 	{
 		FMRTunable T = Make("Vehicle.PlaceInFront", FText::GetEmpty(), FText::GetEmpty(), EMRTunableKind::Action);
 		T.Invoke = [Weak] { if (Weak.IsValid()) { Weak->RequestPlaceInFront(); } };
+		Tuning->Register(MoveTemp(T));
+	}
+	{
+		FMRTunable T = Make("Doors.SetClosed", FText::GetEmpty(), FText::GetEmpty(), EMRTunableKind::Action);
+		T.Invoke = [this] { DoorsMessage = AMRMarkerDoor::SetAllClosed(GetWorld()); };
+		T.Text = [this] { return DoorsMessage; };
+		T.IsEnabled = [this] { return GetWorld() && TActorIterator<AMRMarkerDoor>(GetWorld()); };
 		Tuning->Register(MoveTemp(T));
 	}
 	const FText Diagnostics = LOCTEXT("CatDiagnostics", "Tracking diagnostics");

@@ -82,14 +82,14 @@ TSharedRef<SWidget> SMRAdvancedPanel::Row(const FMRAdvancedRow& Spec,const FMRTu
 			if(!Weak.IsValid()){return;}const auto* P=Control.IsValid()?Control->FindPlacement():nullptr;
 			const auto* GI=Control.IsValid() && Control->GetWorld()?Control->GetWorld()->GetGameInstance():nullptr;const auto* X=GI?GI->GetSubsystem<UMRSubsystem>():nullptr;
 			const bool Live=X && X->HasRunningSession();
-			if(!Live && (Id=="Vehicle.PlaceInFront" || Id=="Hands.SnapToMarker" || Id=="Diagnostics.DumpMarkers")){Done.Add(Id,TEXT("No headset session"));return;}
+			if(!Live && (Id=="Vehicle.PlaceInFront" || Id=="Hands.SnapToMarker" || Id=="Doors.SetClosed" || Id=="Diagnostics.DumpMarkers")){Done.Add(Id,TEXT("No headset session"));return;}
 			const bool Armed=Control.IsValid() && Control->IsSharedAlignmentResetArmed();
 			if(!Weak->InvokeTunable(Id)){return;}
 			FString Message;
 			if(Id=="Vehicle.RetakeHeading"){Message=P && P->HasNudgeHeading()?TEXT("Updated"):TEXT("");}
 			else if(Id=="Vehicle.LearnMarkers"){if(P && P->WasLastCalibrationSaveSuccessful()){Message=FString::Printf(TEXT("Learned %d markers"),P->GetRequiredAlignmentMarkerCount());}}
 			else if(Id=="Vehicle.PlaceInFront"){Message=Live?TEXT("Placed 2.5 m ahead"):TEXT("No headset session");}
-			else if(Id=="Hands.SnapToMarker"){Message=Live?Weak->GetTunableText(Id):TEXT("No headset session");}
+			else if(Id=="Hands.SnapToMarker" || Id=="Doors.SetClosed"){Message=Live?Weak->GetTunableText(Id):TEXT("No headset session");}
 			else if(Id=="Diagnostics.DumpMarkers"){Message=Live?Weak->GetTunableText(Id):TEXT("No headset session");}
 			else if(Id=="Diagnostics.MRState"){Message=TEXT("Written to log");}
 			else if(Id=="Vehicle.ResetGroupAlignment" && Armed && P && !P->HasSavedAlignment()){Message=TEXT("Deleted");}

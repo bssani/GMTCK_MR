@@ -67,7 +67,7 @@
 ```
 
 - `GMTCK_MR.`은 손과 부품을 같이 쓰는 시험, `VRProjectKit.`은 공용 부품(`XRVehicle`)에 든 시험이다.
-- 바꾼 부분만 돌릴 때는 `MRBase.` 대신 `MRBase.Alignment`처럼 좁힌다. 지금 접두어: `MRBase.Alignment`, `MRBase.Hands`, `MRBase.Panels`, `MRBase.Parts`, `MRBase.PointAlignment`, `MRBase.Regression`, `MRBase.ReviewFix`, `MRBase.ReviewState`, `MRBase.USB`.
+- 바꾼 부분만 돌릴 때는 `MRBase.` 대신 `MRBase.Alignment`처럼 좁힌다. 지금 접두어: `MRBase.Alignment`, `MRBase.Hands`, `MRBase.MarkerDoor`, `MRBase.MarkerFollower`, `MRBase.Panels`, `MRBase.Parts`, `MRBase.PointAlignment`, `MRBase.Regression`, `MRBase.ReviewFix`, `MRBase.ReviewState`, `MRBase.USB`.
 - 결과: 로그의 `Found N automation tests`, 각 `Result={Success}`, `TEST COMPLETE. EXIT CODE: 0`.
 - **자동화 시험 통과는 헤드셋 시험 통과가 아니다.** 마커·손 추적·패스스루·깊이는 헤드셋에서만 확인된다.
 

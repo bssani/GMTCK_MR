@@ -57,6 +57,11 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	/** 자기 마커를 관측할 때마다 불림. 기본은 액터 전체가 마커를 따라감. */
+	virtual void ReceiveMarkerPose(const FTransform& Marker);
+	UFUNCTION() virtual void HandleMarkerLost(int32 Id);
+	/** 라벨 끝에 덧붙일 상태. */
+	virtual FString GetLabelNote() const { return FString(); }
 
 private:
 	UPROPERTY(Transient) TObjectPtr<UMRSubsystem> Subsystem;
@@ -70,7 +75,6 @@ private:
 	bool bTrackingEnabled = false;
 
 	UFUNCTION() void HandleMarkerPose(int32 Id, FVector Position, FRotator Rotation, FVector2D Size);
-	UFUNCTION() void HandleMarkerLost(int32 Id);
 	UFUNCTION() void HandleTrackingChanged(bool bEnabled);
 	void TryApplyTrackingMode();
 	void UpdateLabel();

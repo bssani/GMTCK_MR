@@ -79,6 +79,10 @@ public:
 	/** 기본값으로 되돌리고 저장값 지움. */
 	bool ResetToDefault(FName Id);
 
+	/** 창에 행이 없는 값의 저장과 조회. 등록 항목과 같은 파일을 씀. */
+	bool GetSavedValue(FName Id, float& OutValue) const;
+	void SaveValue(FName Id, float Value);
+
 	/** IsEnabled가 false면 비활성화함. 없는 ID는 활성 상태로 처리함. */
 	bool IsTunableEnabled(FName Id) const;
 

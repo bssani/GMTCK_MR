@@ -231,6 +231,7 @@ bool FMRAdvancedWordingTest::RunTest(const FString&)
 		{TEXT("Vehicle.RetakeHeading"),TEXT("Use the way I face now"),TEXT("")},
 		{TEXT("Vehicle.Pivot"),TEXT("Turn around"),TEXT("The point the car rotates around when you press Turn.")},
 		{TEXT("Input.OffsetAdjustSpeed"),TEXT("Numpad speed"),TEXT("Movement while a numpad key is held, per second (cm or °).")},
+		{TEXT("Doors.SetClosed"),TEXT("Set doors closed"),TEXT("Close every real door that has a marker, keep the markers in view, then press. Press again after moving a marker or placing the car again.")},
 		{TEXT("Vehicle.LearnMarkers"),TEXT("Learn marker layout"),TEXT("Records where each marker sits on the car, from the car's current position. Needs every marker in view.")},
 		{TEXT("Vehicle.PlaceInFront"),TEXT("Place car in front of me"),TEXT("For a walk-around without markers. The car is placed 2.5 m ahead, facing you.")},
 		{TEXT("Vehicle.ResetGroupAlignment"),TEXT("Delete saved alignment for {0}"),TEXT("Affects every vehicle in the group. The second click must come within 5 seconds.")},

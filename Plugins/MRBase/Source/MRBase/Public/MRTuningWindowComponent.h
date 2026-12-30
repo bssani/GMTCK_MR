@@ -120,6 +120,7 @@ private:
 	// 기준이 바뀌면 확인 무효화함. 옛 위치로 돌아와도 복구하지 않음.
 	mutable int32 CalibrationPhase = 0;
 	mutable FText CalibrationMessage;
+	FText DoorsMessage;
 	bool bAlignmentSaveFailed = false;
 	TWeakObjectPtr<UMRPlacementComponent> CalibrationPlacement;
 	TWeakObjectPtr<UMRMarkerProfile> CalibrationProfile;
