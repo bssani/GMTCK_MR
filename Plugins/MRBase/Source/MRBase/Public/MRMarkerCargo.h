@@ -16,7 +16,7 @@ class MRBASE_API AMRMarkerCargo : public AMRMarkerFollower
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="MR|Marker Cargo", meta=(ToolTip="Contact shallower than this is not shown, in cm. Keeps cargo resting on the trunk floor from turning red when the marker shakes.", ClampMin="0"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="MR|Marker Cargo", meta=(ToolTip="Contact shallower than this is not shown, in cm. Keeps cargo resting on the trunk floor from turning red when the marker shakes. Measured in from each cargo face, so tilted edges and corners allow up to 1.7 times this.", ClampMin="0"))
 	float Tolerance = 1.5f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="MR|Marker Cargo", meta=(ToolTip="Drawn over the cargo while it touches the vehicle. Empty shows contact on the label only."))
 	TObjectPtr<UMaterialInterface> ContactOverlay;

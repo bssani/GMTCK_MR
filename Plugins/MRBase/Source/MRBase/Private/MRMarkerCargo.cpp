@@ -43,7 +43,8 @@ const UMeshComponent* AMRMarkerCargo::FindTouchedMesh() const
 			// 손 판정 상자·마스크처럼 화면에 안 보이는 것과 다른 짐은 제외함.
 			const UMeshComponent* Part = Cast<UMeshComponent>(Hit.GetComponent());
 			const AActor* PartOwner = Part ? Part->GetOwner() : nullptr;
-			if (!PartOwner || PartOwner->IsHidden() || !Part->IsVisible() || !Part->bRenderInMainPass
+			// ShouldRender는 숨긴 Child Actor 안의 메시까지 걸러 냄.
+			if (!PartOwner || !Part->ShouldRender() || !Part->bRenderInMainPass
 				|| PartOwner->IsA<AMRMarkerCargo>() || !MRCargoIsOnVehicle(PartOwner)) { continue; }
 			if (Part == TouchedMesh.Get()) { return Part; }
 			if (!Found) { Found = Part; }

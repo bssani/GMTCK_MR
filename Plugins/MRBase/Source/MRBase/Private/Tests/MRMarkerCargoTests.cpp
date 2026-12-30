@@ -5,6 +5,7 @@
 #include "MRSubsystem.h"
 #include "MRVehicleRoot.h"
 #include "Components/BoxComponent.h"
+#include "Components/ChildActorComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/Engine.h"
@@ -139,6 +140,19 @@ bool FMRMarkerCargoVehicleTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Hidden vehicle actors are ignored"), Fixture.TouchesAt(Cargo, FVector(95, 0, 0)));
 	Wall->GetOwner()->SetActorHiddenInGame(false);
 	TestTrue(TEXT("Showing the wall touches again"), Fixture.TouchesAt(Cargo, FVector(95, 0, 0)));
+
+	// 차량 BP 안에 Child Actor로 넣은 파트.
+	UChildActorComponent* Slot = NewObject<UChildActorComponent>(Fixture.Vehicle);
+	Slot->SetupAttachment(Fixture.Vehicle->GetRootComponent());
+	Slot->SetChildActorClass(AActor::StaticClass());
+	Slot->RegisterComponent();
+	AActor* Child = Slot->GetChildActor();
+	if (!TestNotNull(TEXT("Child actor"), Child)) { return false; }
+	Fixture.AddMesh(Child, TEXT("ChildWall"), FVector(0, 1200, 0), FVector(4, 100, 100));
+	Child->AttachToComponent(Slot, FAttachmentTransformRules::KeepWorldTransform);
+	TestTrue(TEXT("Child actor meshes touch"), Fixture.TouchesAt(Cargo, FVector(0, 1200, 0)));
+	Slot->SetVisibility(false);
+	TestFalse(TEXT("Meshes of a hidden child actor are ignored"), Fixture.TouchesAt(Cargo, FVector(0, 1200, 0)));
 
 	AMRMarkerCargo* Other = Fixture.AddCargo(FVector(0, 900, 0), 43);
 	Other->AttachToActor(Fixture.Vehicle, FAttachmentTransformRules::KeepWorldTransform);
