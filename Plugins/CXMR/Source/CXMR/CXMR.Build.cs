@@ -36,6 +36,8 @@ public class CXMR : ModuleRules
 			// IOpenXRHMD::IsRunning. The Varjo plugin hands its cached session handle to the runtime without checking that a
 			// session exists, so CXMR only calls through while one is running (CXMRSubsystem.cpp IsXRSessionRunning).
 			"OpenXRHMD",
+			// 추적 원점 변경 알림(FXRTrackingSystemDelegates).
+			"XRBase",
 			"Projects",
 		});
 	}

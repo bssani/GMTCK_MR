@@ -80,6 +80,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "CXMR|Alignment") int32 GetCapturedAlignmentMarkerCount() const;
 	UFUNCTION(BlueprintPure, Category = "CXMR|Alignment") int32 GetRequiredAlignmentMarkerCount() const;
 	void CancelAlignmentCapture();
+	bool IsFollowerMarker(int32 Id) const;
+	/** 기준점을 재는 마커. 들고 옮기므로 학습에 넣지 않음. 보정용으로 등록한 번호면 false. */
+	bool IsMeasuringMarker(int32 Id) const;
 	FCXMRControlStatus GetControlStatus() const;
 	FVector AdjustmentSinceSave = FVector::ZeroVector;
 	float TurnSinceSave = 0.f;
@@ -334,7 +337,6 @@ private:
 	void TimeoutAlignmentCapture();
 	void FailAlignmentCapture(const FString& Reason);
 	TSet<int32> RequiredAlignmentMarkerIds() const;
-	bool IsFollowerMarker(int32 Id) const;
 	bool HaveAllAlignmentMarkers() const;
 	bool bHaveSavedWorldPose = false;
 	bool bUsedSavedWorldPose = false;

@@ -6,6 +6,8 @@
 #include "CXMRSubsystem.h"
 #include "CXMRPlacementComponent.h"
 #include "CXMRVehicleLoaderComponent.h"
+#include "CXMRPointAlignmentComponent.h"
+#include "CXMRAlignPointComponent.h"
 #include "CXMRVehicleProfile.h"
 #include "CXMRAdvancedSettings.h"
 #include "Engine/GameInstance.h"
@@ -22,6 +24,8 @@ namespace
 	{ return C && C->GetWorld() && C->GetWorld()->GetGameInstance() ? C->GetWorld()->GetGameInstance()->GetSubsystem<UCXMRSubsystem>() : nullptr; }
 	UCXMRVehicleLoaderComponent* CXMRControlLoader(UCXMRTuningWindowComponent* C)
 	{ const UCXMRPlacementComponent* P=C ? C->FindPlacement() : nullptr; return P && P->GetOwner() ? P->GetOwner()->FindComponentByClass<UCXMRVehicleLoaderComponent>() : nullptr; }
+	UCXMRPointAlignmentComponent* CXMRControlPoints(UCXMRTuningWindowComponent* C)
+	{ const UCXMRPlacementComponent* P=C ? C->FindPlacement() : nullptr; return P && P->GetOwner() ? P->GetOwner()->FindComponentByClass<UCXMRPointAlignmentComponent>() : nullptr; }
 	class SCXMRStatusIcon : public SLeafWidget
 	{
 	public:
@@ -222,7 +226,34 @@ TSharedRef<SWidget> SCXMRControlPanel::Calibration()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0,6)[Action(FText::FromString(TEXT("Align to my eyes")),[this]{if(Control.IsValid()){Control->StartInitialAlignment();}},TAttribute<bool>::CreateLambda([this]{return Control.IsValid() && Control->CanStartInitialAlignment();}))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0,8)[Caption(FText::FromString(TEXT("3. Fine-adjust until the virtual car sits on the physical rig.")))]
 		+ SVerticalBox::Slot().AutoHeight()[Caption(FText::FromString(TEXT("4. Save alignment with every marker in view. Later sessions restore it on their own.")))] ] ];
+	const auto* Points=CXMRControlPoints(Control.Get());
+	if(Points && !Points->GetPoints().IsEmpty()){V->AddSlot().AutoHeight().Padding(0,12,0,0)[ReferencePoints(Live)];}
 	return SNew(SBorder).Padding(16).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(CXMRPanelUI::SurfaceColor())[V];
+}
+TSharedRef<SWidget> SCXMRControlPanel::ReferencePoints(bool bLive)
+{
+	const TWeakObjectPtr<UCXMRPointAlignmentComponent> Points=CXMRControlPoints(Control.Get());
+	TSharedRef<SVerticalBox> V=SNew(SVerticalBox);
+	V->AddSlot().AutoHeight().Padding(0,12)[Caption(FText::FromString(TEXT("Hold the centre of the measuring marker on the real point and press Measure. Measuring never moves the car, so measure again after aligning to check the fit.")))];
+	for(UCXMRAlignPointComponent* Point:Points->GetPoints())
+	{
+		const TWeakObjectPtr<UCXMRAlignPointComponent> Weak=Point;
+		V->AddSlot().AutoHeight()[CXMRPanelUI::MakeDivider()];
+		V->AddSlot().AutoHeight().Padding(0,8)[SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0,0,12,0)[SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[Text(FText::FromString(Point->GetDisplayLabel()+(Point->bCheckOnly?TEXT(" (check only)"):TEXT(""))),15,500)]
+				+ SVerticalBox::Slot().AutoHeight()[Caption(TAttribute<FText>::CreateLambda([Points,Weak]{return Points.IsValid() && Weak.IsValid()?Points->GetPointStatus(Weak.Get()):FText::GetEmpty();}))]]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Action(FText::FromString(TEXT("Measure")),[Points,Weak]{if(Points.IsValid()){Points->StartMeasure(Weak.Get());}},bLive)]];
+	}
+	V->AddSlot().AutoHeight()[CXMRPanelUI::MakeDivider()];
+	V->AddSlot().AutoHeight().Padding(0,12,0,0)[SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,8))
+		+ SWrapBox::Slot()[Action(FText::FromString(TEXT("Align car to points")),[Points]{if(Points.IsValid()){Points->AlignVehicle();}},TAttribute<bool>::CreateLambda([Points,bLive]{return bLive && Points.IsValid() && Points->CanAlign();}))]
+		+ SWrapBox::Slot()[Action(FText::FromString(TEXT("Clear measurements")),[Points]{if(Points.IsValid()){Points->ClearReadings();}},TAttribute<bool>::CreateLambda([Points]{return Points.IsValid() && (Points->HasReadings() || Points->IsMeasuring());}))]];
+	V->AddSlot().AutoHeight().Padding(0,8,0,0)[Caption(TAttribute<FText>::CreateLambda([Points]{return Points.IsValid()?Points->GetMessage():FText::GetEmpty();}))];
+	return SNew(SExpandableArea).InitiallyCollapsed(!bReferencePointsOpen).OnAreaExpansionChanged_Lambda([this](bool bOpen){bReferencePointsOpen=bOpen;})
+		.BorderImage(Frame()).BorderBackgroundColor(CXMRPanelUI::SurfaceColor()).BodyBorderImage(Frame()).BodyBorderBackgroundColor(CXMRPanelUI::SurfaceColor()).Padding(12)
+		.HeaderContent()[Text(FText::FromString(TEXT("Align with reference points")),15,500)]
+		.BodyContent()[V];
 }
 TSharedRef<SWidget> SCXMRControlPanel::Vehicles()
 {
@@ -239,7 +270,8 @@ void SCXMRControlPanel::Refresh()
 {
 	if(!Content.IsValid()){return;}const auto S=State();const auto* L=CXMRControlLoader(Control.Get());
 	const int Page=Control.IsValid()?static_cast<int>(Control->GetActivePage()):0;
-	const FString K=FString::Printf(TEXT("%d/%d/%d/%p/%p/%p/%d"),Page,static_cast<int>(S.Stage),static_cast<int>(S.Restore),L,L?L->Profile.Get():nullptr,L?L->Catalog.Get():nullptr,L?L->GetVehicleIndex():0)+FString::JoinBy(S.RequiredMarkers,TEXT(","),[](int32 Id){return FString::FromInt(Id);});
+	const FString K=FString::Printf(TEXT("%d/%d/%d/%p/%p/%p/%d"),Page,static_cast<int>(S.Stage),static_cast<int>(S.Restore),L,L?L->Profile.Get():nullptr,L?L->Catalog.Get():nullptr,L?L->GetVehicleIndex():0)+FString::JoinBy(S.RequiredMarkers,TEXT(","),[](int32 Id){return FString::FromInt(Id);})
+		+[this]{FString Ids;if(const auto* Points=CXMRControlPoints(Control.Get())){for(const auto* Point:Points->GetPoints()){Ids+=FString::Printf(TEXT("/%u"),Point->GetUniqueID());}}return Ids;}();
 	if(K==LastContentKey){return;}LastContentKey=K;
 	Content->SetContent(Control.IsValid() && Control->GetActivePage()==ECXMRControlPage::Vehicle ? Vehicles() : Calibration());
 }

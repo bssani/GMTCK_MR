@@ -66,7 +66,7 @@
 "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\Git\GMTCK_MR\GMTCK_MR.uproject" -unattended -nop4 -nosplash -RenderOffscreen -nohmd -nocef -ddc=InstalledNoZenLocalFallback -SharedDataCachePath=None -ShaderWorkingDir="C:\Git\GMTCK_MR\Intermediate\ShaderWorking" -ExecCmds="Automation RunTests CXMR.;Quit" -TestExit="Automation Test Queue Empty" -abslog="C:\Git\GMTCK_MR\Saved\<이름>.log"
 ```
 
-- 바꾼 부분만 돌릴 때는 `CXMR.` 대신 `CXMR.Alignment`처럼 좁힌다. 지금 접두어: `CXMR.Alignment`, `CXMR.Panels`, `CXMR.Parts`, `CXMR.Regression`, `CXMR.ReviewFix`, `CXMR.ReviewState`, `CXMR.USB`.
+- 바꾼 부분만 돌릴 때는 `CXMR.` 대신 `CXMR.Alignment`처럼 좁힌다. 지금 접두어: `CXMR.Alignment`, `CXMR.Panels`, `CXMR.Parts`, `CXMR.PointAlignment`, `CXMR.Regression`, `CXMR.ReviewFix`, `CXMR.ReviewState`, `CXMR.USB`.
 - 결과: 로그의 `Found N automation tests`, 각 `Result={Success}`, `TEST COMPLETE. EXIT CODE: 0`.
 - **자동화 시험 통과는 헤드셋 시험 통과가 아니다.** 마커·손 추적·패스스루·깊이는 헤드셋에서만 확인된다.
 

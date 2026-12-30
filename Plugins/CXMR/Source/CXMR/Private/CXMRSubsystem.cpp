@@ -223,6 +223,7 @@ bool UCXMRSubsystem::TickHeadsetSession(float DeltaTime)
 	if (!bRunning) { SessionWaitSeconds += DeltaTime; }
 	if (bRunning && !bSessionWasRunning)
 	{
+		++SessionCount;
 		ApplyRequestedMode();
 		if (bRequestedMarkerTracking) { SetMarkerTracking(true); }
 	}

@@ -7,6 +7,7 @@
 #include "CXMRTuningWindowComponent.h"
 #include "EngineUtils.h"
 #include "CXMRLevelFit.h"
+#include "CXMRPointAlignmentComponent.h"
 #include "CXMRVehicleLoaderComponent.h"
 #include "CXMRVehicleProfile.h"
 
@@ -122,6 +123,12 @@ void UCXMRPlacementComponent::BeginPlay()
 
 	RegisterTunables();
 
+	// VehicleRoot 기본 구성은 그대로 두고 실행 중에만 붙임. 설정을 바꾸려고 Blueprint에 넣은 것이 있으면 그것을 씀.
+	if (AActor* Owner = GetOwner(); Owner && !Owner->FindComponentByClass<UCXMRPointAlignmentComponent>())
+	{
+		NewObject<UCXMRPointAlignmentComponent>(Owner, NAME_None, RF_Transient)->RegisterComponent();
+	}
+
 	// 저장한 배치를 쓰려면 마커 추적이 필요함.
 	if (Mode == ECXMRPlacementMode::MarkerAnchor && bStartMarkerTrackingOnBeginPlay)
 	{
@@ -228,7 +235,7 @@ void UCXMRPlacementComponent::HandleMarkerTrackingChanged(bool bEnabled)
 
 void UCXMRPlacementComponent::HandleMarkerPose(int32 MarkerId, const FVector& Position, const FRotator& Rotation, bool bIsFirstSighting)
 {
-	if (Mode != ECXMRPlacementMode::MarkerAnchor || !MarkerProfile || MarkerId <= 0 || IsFollowerMarker(MarkerId) || Position.ContainsNaN() || Rotation.ContainsNaN())
+	if (Mode != ECXMRPlacementMode::MarkerAnchor || !MarkerProfile || MarkerId <= 0 || IsFollowerMarker(MarkerId) || IsMeasuringMarker(MarkerId) || Position.ContainsNaN() || Rotation.ContainsNaN())
 	{
 		return;
 	}
@@ -818,7 +825,7 @@ void UCXMRPlacementComponent::LearnMarkerLayout()
 	TMap<int32, FTransform> LearnedMarkers;
 	for (const TPair<int32, FTransform>& Seen : SeenMarkers)
 	{
-		if (IsFollowerMarker(Seen.Key) || !IsMarkerObservationCurrent(Seen.Key))
+		if (IsFollowerMarker(Seen.Key) || IsMeasuringMarker(Seen.Key) || !IsMarkerObservationCurrent(Seen.Key))
 		{
 			continue;
 		}

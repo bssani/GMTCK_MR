@@ -10,6 +10,7 @@
 #include "TimerManager.h"
 #include "EngineUtils.h"
 #include "CXMRMarkerFollower.h"
+#include "CXMRPointAlignmentComponent.h"
 
 DEFINE_LOG_CATEGORY(LogCXMRAlignment);
 
@@ -83,6 +84,12 @@ bool UCXMRPlacementComponent::IsFollowerMarker(int32 Id) const
 		if (!It->IsActorBeingDestroyed() && It->MarkerId == Id) { return true; }
 	}
 	return false;
+}
+
+bool UCXMRPlacementComponent::IsMeasuringMarker(int32 Id) const
+{
+	const UCXMRPointAlignmentComponent* Points = GetOwner() ? GetOwner()->FindComponentByClass<UCXMRPointAlignmentComponent>() : nullptr;
+	return Id > 0 && Points && Points->MeasuringMarkerId == Id && !RequiredAlignmentMarkerIds().Contains(Id);
 }
 
 TSet<int32> UCXMRPlacementComponent::RequiredAlignmentMarkerIds() const

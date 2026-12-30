@@ -346,6 +346,46 @@ roll/pitch는 0으로 고정한다(차는 바닥에 평평히 놓인다는 가�
 
 ---
 
+## 3-3. 기준점으로 맞추기 — 마커 하나를 옮겨 가며 재기
+
+눈으로 맞추는 대신, 실물의 정해진 지점을 마커로 재서 차를 놓는다. 실차에 새 디자인을 덮어 볼 때와 시팅벅에서 쓴다.
+맞춰야 할 실물이 없으면(빈 방에서 차만 보기) 필요 없다. `E`로 놓고 §3-1로 저장한다.
+**헤드셋에서는 아직 확인하지 않았다(`not-tested`).** 확인 순서는 [체크리스트 §3-1](Headset-Test-Checklist.md#3-1-기준점으로-맞추기-not-tested).
+
+### 준비 (차량마다 한 번)
+
+1. 차량 Blueprint(`/Game/`)를 열고 **CXMR Align Point**를 3~4개 더한다.
+2. 각 점의 Location에 그 지점의 차량 좌표(cm)를 넣는다. 메시 위가 아니어도 된다. `Order`는 재는 순서, `Label`은 창에 보일 이름이다.
+3. 시트나 핸들처럼 위치를 바꾸는 부분은 `Check Only`를 켠다. 차를 놓는 데는 쓰지 않고 오차만 보여 준다.
+4. 측정용 마커를 평평한 판에 붙인다. 다른 마커가 쓰지 않는 번호여야 한다.
+5. 고급 창 Calibration → **Measuring marker**에 그 번호를 넣는다. 이 PC에 저장된다. 0이면 측정이 꺼진다.
+
+| 상황 | 기준점으로 쓸 곳 |
+|---|---|
+| 이전 모델 실차에 새 디자인 덮기 | 두 차가 공유하는 지점. **실차 지점의 좌표를 새 디자인과 같은 차량 좌표계로** 넣는다. 바뀐 부위는 쓰지 않는다 |
+| 의자나 간단한 시팅벅 | 벅의 고정된 프레임. 의자밖에 없으면 의자를 정해 둔 위치에 놓고 잰다. 정렬 뒤 의자를 움직여도 차는 따라가지 않는다 |
+| Universal seating buck | 고정 프레임은 정렬용, 시트와 핸들은 `Check Only`. 벅이 그 차 치수대로 세팅됐는지 cm로 보인다 |
+
+Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마다 다시 잰다. 그런 차량끼리는 `Alignment Group`을 같게 두지 않는다. 같은 그룹은 정렬 하나를 함께 쓴다.
+
+### 재고 맞추기
+
+헤드셋을 쓴 사람이 마커를 들고, 다른 사람이 컨트롤 창 Calibration → **Align with reference points**를 누른다. 이 항목은 기준점이 있는 차량에서만 보인다.
+
+1. 마커 **중심**을 실물의 지점에 대고 `Measure`를 누른다. 먼저 가만히 보고, `Now move your head sideways`가 나오면 마커는 그대로 두고 머리만 옆으로 옮긴다. 깊이 오차를 줄이려고 두 방향에서 잰다.
+2. 정렬용 점을 모두 재면 `Align car to points`가 켜진다. 누르면 차가 옮겨지고 평균 오차와 가장 큰 오차가 나온다.
+3. 확인하려면 아무 점이나 다시 `Measure`한다. **재는 것만으로는 차가 움직이지 않는다.** `0.7 cm off. Real point is 0.6 forward`는 실물 지점이 가상 지점보다 차 앞쪽으로 0.6cm 있다는 뜻이다.
+4. 평소처럼 저장한다(`Save alignment` 또는 `NumPad Enter`). 다음 실행부터는 고정 마커로 복원하므로 다시 재지 않는다. **고정 마커는 따로 있어야 한다**(§3-1).
+
+- 점끼리의 거리가 차량 치수와 평균 2cm(`Max Calibration Fit Error`) 넘게 다르면 차를 옮기지 않고 가장 크게 어긋난 점을 알려 준다.
+- 점은 서로 멀수록 방향이 정확하다. 두 점으로도 되지만 세 점부터 어느 점이 이상한지 가늠할 수 있다.
+- 차는 수평으로만 놓는다. 실물이 기울어 있으면 그 기울기는 오차로 남는다.
+- 잰 값은 저장하지 않는다. 차량을 바꾸거나, 헤드셋 세션이 다시 시작되거나, 리센터하거나, Pawn 위치·방향이 바뀌면 이전 측정을 버리므로 다시 잰다.
+
+10월에 `main`에서 뺀 "손끝으로 박스 모서리 짚기"와 목적은 같고, 손 추적 대신 마커로 잰다(2026-12-30 사용자 결정).
+
+---
+
 ## 4. 차량 추가 / 교체
 
 ### 차량 프로파일 (`UCXMRVehicleProfile`)
@@ -570,6 +610,8 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 CXMR에 없던
 | 마커를 인식해도 차가 안 움직인다 | 마커 ID가 프로파일에 없다 / Role이 `Calibration`이 아니다 / 이미 freeze됐다(`R`로 재캘리브) |
 | **로그에 `contains id 0` 경고** | 프로파일이 ID 0으로 authoring돼 있다. 0은 Varjo가 무효값으로 거부한다 — 실물에 인쇄된 번호를 넣는다 (§3) |
 | 착좌 순환이 반응 없다 | Settings의 Authored eye position `[-][+]`을 쓰거나 `Cycle Manikin Action`에 IA를 지정한다. 차량 프로파일에 ergonomics 애셋이 있어야 한다 (§6) |
+| `Align with reference points`가 안 보인다 | 불러온 차량 Blueprint에 CXMR Align Point가 없다 (§3-3) |
+| `Measure`를 눌러도 값이 안 나온다 | 창 아래 줄에 이유가 나온다. 마커 번호 미설정, 다른 용도와 겹치는 번호, 추적 꺼짐, 마커가 안 보임 (§3-3) |
 | 차가 마커에서 어긋난 곳에 놓인다 | `Local Offset`이 틀렸다 (§3) |
 | MR을 켜도 실제 세계가 안 보인다 | 배경 오브젝트에 VROnly가 없다 → `B`로 확인 |
 | 패널의 Mixed Reality가 안 켜진다 | CVar를 못 찾은 것. 로그에 `LogCXMR: Warning: Mixed reality toggle ignored` |
@@ -584,7 +626,7 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 CXMR에 없던
 | **플레이를 누르자마자 에디터가 꺼진다** — 콜스택 `VarjoOpenXR` → `UVarjoOpenXRFunctionLibrary::SetViewOffset` → `CXMRTuningWindowComponent` | 09-15 수정 전 빌드의 버그다. 튜닝 창이 저장된 View offset을 헤드셋 세션이 뜨기 전에 보냈고, Varjo 런타임이 빈 세션을 읽다 죽었다. 최신을 받아 빌드한다. 빌드 전까지는 `Saved/CXMR/Tuning.json`에서 `"MR.ViewOffset"` 줄을 지운다. 지금은 세션이 뜬 뒤에 적용되고 로그에 `View offset ... will be applied once the headset session is running`이 찍힌다 |
 
 **로그 카테고리**: `LogCXMR`(서브시스템) `LogCXMRHands`(손) `LogCXMRDebug`(마커)
-`LogCXMRErgo`(착좌) `LogCXMRPawn`(패널) `LogCXMRPlacement`(배치·캘리브) `LogCXMRMask`(마스킹)
+`LogCXMRErgo`(착좌) `LogCXMRPawn`(패널) `LogCXMRPlacement`(배치·캘리브) `LogCXMRPoints`(기준점 측정) `LogCXMRMask`(마스킹)
 `LogCXMRVehicle`(차량 로더) `LogCXMRInput`(입력) `LogCXMRSpectator`(모니터 화면)
 
 **마커 계측기**: 콘솔에 `CXMR.DebugMarkers 1`, 또는 고급 창 Diagnostics → `Marker axes and labels` — 플러그인이 보고하는 마커 pose를 **가공 없이** 그린다.

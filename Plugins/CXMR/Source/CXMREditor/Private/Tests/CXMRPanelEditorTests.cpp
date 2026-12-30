@@ -16,6 +16,8 @@
 #include "CXMRHandDebugComponent.h"
 #include "CXMRVarjoInputComponent.h"
 #include "CXMRPlacementComponent.h"
+#include "CXMRPointAlignmentComponent.h"
+#include "CXMRAlignPointComponent.h"
 #include "CXMRVehicleRoot.h"
 #include "Engine/StaticMeshActor.h"
 #include "CXMRMarkerProfile.h"
@@ -194,6 +196,15 @@ namespace
 		return nullptr;
 	}
 
+	void CollectExpandableAreas(SWidget& Widget, TArray<TSharedPtr<SWidget>>& Out)
+	{
+		if (Widget.GetTypeAsString() == TEXT("SExpandableArea")) { Out.Add(Widget.AsShared()); }
+		if (FChildren* Children = Widget.GetChildren())
+		{
+			for (int32 Index = 0; Index < Children->Num(); ++Index) { CollectExpandableAreas(*Children->GetChildAt(Index), Out); }
+		}
+	}
+
 	void ScrollPreview(SWidget& Widget, const TSharedPtr<SWidget>& Target = nullptr)
 	{
 		if (Widget.GetTypeAsString() == TEXT("SScrollBox"))
@@ -335,6 +346,33 @@ bool FCXMRPanelRenderTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Control lower preview saved"),SavePanelPreview(Main.ToSharedRef(),TEXT("ControlWindowPreview_Adjusted_End.png")));
 		ShowAdvancedPlacement(*Main);
 		TestTrue(TEXT("First-time setup preview saved"),SavePanelPreview(Main.ToSharedRef(),TEXT("ControlWindowPreview_Setup.png")));
+		{
+			TArray<TSharedPtr<SWidget>> Areas; CollectExpandableAreas(*Main,Areas);
+			TestEqual(TEXT("Vehicles without align points show no reference section"),Areas.Num(),1);
+			UCXMRPointAlignmentComponent* Points=Owner->FindComponentByClass<UCXMRPointAlignmentComponent>();CXMR->SetMarkerTracking(true);
+			Points->MeasuringMarkerId=500;Points->SamplesPerView=1;Points->MinViewAngle=0.f;
+			AActor* Vehicle=Loader->GetSpawnedVehicle();
+			const TCHAR* Labels[]={TEXT("Front left wheel centre"),TEXT("Front right wheel centre"),TEXT("Rear left wheel centre"),TEXT("Steering wheel centre")};
+			TArray<UCXMRAlignPointComponent*> Made;
+			for(int I=0;I<4;++I)
+			{
+				UCXMRAlignPointComponent* Point=NewObject<UCXMRAlignPointComponent>(Vehicle);Point->Order=I+1;Point->Label=FText::FromString(Labels[I]);Point->bCheckOnly=I==3;
+				Point->SetupAttachment(Vehicle->GetRootComponent());Point->SetRelativeLocation(FVector(I<2?140:-140,I%2?80:-80,35));Point->RegisterComponent();Made.Add(Point);
+			}
+			FSlateApplication::Get().Tick(); FSlateApplication::Get().Tick();
+			Areas.Reset(); CollectExpandableAreas(*Main,Areas);
+			if(TestEqual(TEXT("Align points add the reference section"),Areas.Num(),2))
+			{
+				static_cast<SExpandableArea&>(*Areas[1]).SetExpanded(true);
+				TestTrue(TEXT("Preview measurement starts"),Points->StartMeasure(Made[0]));Points->AddSample(Made[0]->GetComponentLocation()+FVector(0.6,0.2,-0.4),FVector(500,500,500));
+				Points->SamplesPerView=30;Points->StartMeasure(Made[1]);Points->AddSample(Made[1]->GetComponentLocation(),FVector(500,500,500));
+				State.Stage=ECXMRControlStage::Aligned;Placement->ControlStatusForTest=State;FSlateApplication::Get().Tick(); FSlateApplication::Get().Tick();
+				Areas.Reset(); CollectExpandableAreas(*Main,Areas);
+				TestTrue(TEXT("Reference section stays open when the status changes"),Areas.Num()==2 && static_cast<SExpandableArea&>(*Areas[1]).IsExpanded());
+				ScrollPreviewTo(*Main,-1.f);
+				TestTrue(TEXT("Reference section preview saved"),SavePanelPreview(Main.ToSharedRef(),TEXT("ControlWindowPreview_Points.png")));
+			}
+		}
 		Control->SelectPage(ECXMRControlPage::Vehicle); FSlateApplication::Get().Tick(); ScrollPreviewTo(*Main,0.f);
 		TestTrue(TEXT("Vehicle tab preview saved"),SavePanelPreview(Main.ToSharedRef(),TEXT("ControlWindowPreview_Vehicle.png")));
 		for(float Scale:{1.25f,1.5f})

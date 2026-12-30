@@ -26,11 +26,14 @@ private:
 	TSharedRef<SWidget> Header();
 	TSharedRef<SWidget> Status();
 	TSharedRef<SWidget> Calibration();
+	TSharedRef<SWidget> ReferencePoints(bool bLive);
 	TSharedRef<SWidget> Vehicles();
 	void Refresh();
 	TWeakObjectPtr<UCXMRTuningWindowComponent> Control;
 	TWeakObjectPtr<UCXMRTuningSubsystem> Tuning;
 	TSharedPtr<SBox> Content;
 	FString LastContentKey;
+	// 정렬하면 화면을 다시 만들므로 펼친 상태를 따로 기억함.
+	bool bReferencePointsOpen = false;
 	TArray<TStrongObjectPtr<UObject>> VehicleAssets;
 };

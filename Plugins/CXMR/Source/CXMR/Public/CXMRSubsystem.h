@@ -39,6 +39,8 @@ public:
 	// 세션 준비 전에는 원하는 값만 보관함. 명세 control-window A/D.
 	void StartHeadsetSessionWait();
 	bool HasRunningSession() const;
+	/** 세션이 시작된 횟수. 다시 시작하면 추적 원점이 달라질 수 있어 이전 월드 좌표를 가려내는 데 씀. */
+	int32 GetSessionCount() const { return SessionCount; }
 	bool IsHeadsetStarting() const { return !HasRunningSession() && SessionWaitSeconds < 20.f; }
 	bool IsMRRequested() const { return bMRRequested; }
 	bool bStartInMR = true;
@@ -306,6 +308,7 @@ private:
 	float SessionWaitSeconds = 0.f;
 	bool bMRRequested = false;
 	bool bSessionWasRunning = false;
+	int32 SessionCount = 0;
 	bool bDynamicMarkers = false;
 	bool TickHeadsetSession(float DeltaTime);
 	void ApplyRequestedMode();
