@@ -203,6 +203,8 @@
 
 **Size**: width/height만. **Unreal units**, World-to-Meters 반영 → 항상 실물 크기와 일치. 크기는 변하지 않으므로 스폰 후 재스케일 불필요. Varjo 예제는 `width / 100`으로 기본 큐브 스케일 보정.
 
+**마커 축 (예제에서 읽음, 헤드셋 미확인)**: UE 좌표에서 **+Z가 마커 면 바깥, +X가 마커 그림의 위쪽, +Y가 오른쪽**이다. 근거는 Varjo 예제 `BP_Marker`다 — 판(Cube)이 XY 평면에 누워 있고(Scale Z 0.01) 번호 글자가 +Z를 향한다(2026-12-30 확인). OpenXR 명세에는 축이 적혀 있지 않다. 헤드셋 사진(체크리스트 §15-4)으로 확정한다.
+
 ### 5-2. ⚠️ 함정 (소스에서만 발견됨 — 문서에 없음)
 1. **`NewVarjoMarkerDetected`는 세션당 ID마다 한 번만.** `markers` 맵은 `PostCreateSession`과 `SetVarjoMarkersEnabled(false)`에서만 Reset되고, Lost는 맵에서 **제거하지 않음**. → 잃었다 다시 잡으면 **Moved가 나옴, Detected 아님**.
    - **재정렬 구현**: `SetVarjoMarkersEnabled(false→true)`로 맵을 리셋해 Detected를 강제 유도 (의도가 명확). Moved를 받는 방식보다 권장.

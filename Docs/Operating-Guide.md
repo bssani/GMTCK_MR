@@ -460,6 +460,50 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 
 ---
 
+## 3-6. 실물 짐을 가상 트렁크에 싣기
+
+실물 상자나 가방에 마커를 붙여 들고 옮기면 같은 크기의 가상 짐이 따라가고, 가상 트렁크에 닿으면 **빨갛게** 변한다. 짐을 넣고 빼는 동작과 놓을 자리를 볼 때 쓴다.
+**헤드셋에서는 아직 확인하지 않았다(`not-tested`).** 확인 순서는 [체크리스트 §15-8](Headset-Test-Checklist.md#15-8-실물-짐을-가상-트렁크에-싣기-not-tested).
+
+### 예제 레벨로 바로 시험하기
+
+준비물은 상자 1~3개, 마커 300·301·302, 높이 70 cm쯤의 테이블이다. **가상 트렁크는 짐을 받쳐 주지 못하므로** 테이블이 트렁크 바닥 역할을 한다. 상자가 하나면 300만 붙인다.
+
+1. 상자를 세워 둔 자세에서 **윗면 가운데**에 마커를 붙인다. 마커의 변을 상자의 변과 나란히 맞춘다.
+2. `/Game/Map/L_TrunkLoading`을 연다. `Cargo_300`·`Cargo_301`·`Cargo_302`의 Scale을 실물에 맞춘다. **Scale = 실제 길이(cm) ÷ 100**이고, X는 마커 그림의 위쪽 방향, Y는 옆 방향, Z는 높이다. 마커 번호가 다르면 `Marker Id`를 바꾼다. 둘 다 PIE를 멈춘 상태에서 한다.
+3. VR Preview를 누르고, 테이블 앞에 서서 `E`를 누른다. 가상 트렁크가 70 cm 앞에 선다.
+4. 넘버패드로 트렁크 바닥을 테이블 윗면에 맞춘다(§3-1). 이 레벨은 위치를 저장하지 않는다.
+5. 상자를 들어 트렁크에 넣는다. 벽에 닿으면 짐이 빨개지고 라벨에 닿은 부분의 이름이 나온다(예: `touching SideLeft`).
+
+| 처음 크기 (X × Y × 높이) | |
+|---|---|
+| 트렁크 안쪽 | 깊이 90 × 폭 100 × 옆벽 높이 45 cm, 바닥 높이 70 cm, 입구 턱 10 cm |
+| `Cargo_300` | 40 × 55 × 20 cm |
+| `Cargo_301` | 50 × 75 × 30 cm |
+| `Cargo_302` | 30 × 40 × 30 cm |
+
+모두 시험용으로 정한 값이고 실제 차량이나 가방의 치수가 아니다.
+
+### 실제 차량과 짐으로 바꾸는 법
+
+1. **차량:** 차량 위치를 맞춘 레벨(`L_Main` 등)에 `/Game/Examples/BP_MarkerCargo`를 놓으면 된다. 차량 Root 아래에 있는 메시는 모두 판정 대상이다. 예제 트렁크는 넣지 않는다.
+2. **차량 메시의 Collision이 켜져 있어야 한다**(`Query Only`면 충분). `No Collision`인 메시는 뚫고 지나가도 빨개지지 않는다. 쓰기 전에 짐을 벽에 일부러 넣어 빨개지는지 확인한다.
+3. **짐:** `BP_MarkerCargo`를 `/Game/` 아래에 복제하고 `CargoMesh`를 바꾼다. 액터 원점이 마커 자리이므로, 메시의 윗면 가운데가 원점에 오게 둔다. 마커를 다른 면에 붙일 때는 `Marker To Actor`로 맞춘다.
+4. 짐마다 마커 번호가 달라야 하고, 차량 보정 마커와도 달라야 한다.
+
+### 알아둘 것
+
+- **빨개지지 않았다고 "들어간다"고 판단하지 않는다.** 마커 오차와 차량 정렬 오차가 그대로 더해진다. 치수는 CAD로 확인한다.
+- `Tolerance`(처음 1.5 cm)보다 얕게 닿은 것은 표시하지 않는다. 바닥에 놓인 짐이 마커 떨림만으로 빨개지지 않게 하기 위해서다. 바닥에 놓기만 해도 빨개지면 트렁크 높이를 먼저 맞추고, 그래도 그러면 값을 키운다.
+- 짐은 메시를 감싸는 **상자**로 판정한다. 둥근 가방은 모서리 쪽에서 실제보다 먼저 닿는다.
+- 차량은 단순 충돌이 아니라 실제 면으로 판정한다. 메시의 Collision Complexity가 `Use Simple Collision As Complex`면 단순 충돌을 쓰므로 빈 트렁크에서도 빨개질 수 있다.
+- 짐끼리 닿은 것은 표시하지 않는다.
+- 짐 메시는 Nanite를 끈다. Nanite 메시에는 빨간색이 그려지지 않는다. 라벨에는 나온다.
+- 마커가 가려지면 짐은 마지막 자리에 멈춘다. `When Lost`를 Hide로 바꾸면 숨는다.
+- 실물이 가상 트렁크 뒤로 가려 보이는 방식은 다른 레벨과 같다(§2-1).
+
+---
+
 ## 4. 차량 추가 / 교체
 
 ### 차량 프로파일 (`UMRVehicleProfile`)
@@ -693,6 +737,8 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 MRBase에 없�
 | `H`를 눌러도 손이 안 나온다 | 로그 `LogMRHands: Hand tracker present: NO`면 `OpenXRHandTracking` 플러그인. `present: yes`인데 `hand data received: left no, right no`이고 5초 뒤 `No hand data from the OpenXR runtime` 경고가 뜨면 **앱이 아니라 런타임이 손을 한 번도 보내지 않은 것**이다 → Varjo Base > Settings > System > Experimental > Hand tracking(Varjo / Ultraleap, Ultraleap이면 추적 서비스도)을 확인하고 플레이를 다시 시작한다 |
 | 손으로 밀어도 가상 문이 안 움직인다 | `H`로 손이 잡히는지 먼저 본다. 잡히면 문의 `Locked`와 `Setup → Problems`, Pawn이 `BP_MRPawn`인지 본다 (§3-4) |
 | 실물 문을 열어도 가상 문이 안 열린다 | 문 위 라벨을 본다. `waiting`·`lost`면 마커가 안 보이는 것, `closed position not set`이면 문을 닫고 고급 창 Calibration의 `Set doors closed`를 누른다 (§3-5) |
+| 짐이 차에 들어갔는데 빨개지지 않는다 | 차량 메시의 Collision이 `No Collision`인지, 메시가 차량 Root 아래에 있는지 본다. 라벨에 `touching`이 나오는데 색만 안 변하면 짐의 `Contact Overlay`가 비었거나 짐 메시가 Nanite다 (§3-6) |
+| 짐이 계속 빨갛다 | 라벨의 `touching` 뒤 이름이 닿은 메시다. 바닥이면 트렁크 높이를 맞추거나 `Tolerance`를 키운다 (§3-6) |
 | 캘리브 후 다른 마커가 안 잡힌다 | `Stop Marker Tracking When Calibrated`가 켜져 있다 → 끈다 |
 | **넘버패드를 눌러도 차가 안 움직인다** | ① **NumLock 확인** ② 로그에 `Marker offset adjusted`가 찍히는지 본다. 안 찍히면 입력이 도달하지 않은 것이고, 찍히는데 안 움직이면 배치 계산 쪽이다 |
 | 재시작하면 캘리브레이션이 사라진다 | `Saved/MRBase/MarkerCalib_*.json`이 있는지 확인. 없으면 저장이 안 된 것 — `MR.SaveCalibration`을 치면 경로가 로그에 찍힌다 (§3-1) |

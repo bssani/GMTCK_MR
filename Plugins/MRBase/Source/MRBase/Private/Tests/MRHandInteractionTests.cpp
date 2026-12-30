@@ -31,6 +31,8 @@ namespace
 		}
 		~FHandInteractionFixture()
 		{
+			// 시작한 월드를 끝내지 않고 지우면 다음 GC에서 엔진 Water 플러그인이 죽음.
+			World->EndPlay(EEndPlayReason::Quit);
 			GEngine->DestroyWorldContext(World);
 			World->DestroyWorld(false);
 		}
