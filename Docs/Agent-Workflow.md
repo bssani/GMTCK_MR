@@ -54,7 +54,7 @@
 "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" GMTCK_MREditor Win64 Development -Project="C:\Git\GMTCK_MR\GMTCK_MR.uproject" -WaitMutex -DisableAdaptiveUnity
 ```
 
-- 통과 기준: `Result: Succeeded`, CXMR·GMTCK_MR 모듈의 `warning`·`error` 0.
+- 통과 기준: `Result: Succeeded`, MRBase·GMTCK_MR 모듈의 `warning`·`error` 0.
 - **`-DisableAdaptiveUnity`는 커밋 전 확인 빌드에 붙인다.** 평소 빌드는 git에서 바뀐 파일을 unity 밖에서 따로 컴파일해 익명 네임스페이스 이름 충돌이 안 보인다. 헤드셋 PC의 첫 빌드는 unity 빌드라 거기서 터진다(2026-09-15).
 - 다른 세션이 5.8로 다른 프로젝트를 빌드하고 있으면 `Build.bat is already running`이 나오고 순서를 기다린다. 멈춘 것이 아니니 상대 프로세스를 끄지 않는다.
 
@@ -63,10 +63,10 @@
 2026-10-07 Codex가 쓴 명령이다(헤드셋 없이, 화면 밖 렌더링).
 
 ```
-"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\Git\GMTCK_MR\GMTCK_MR.uproject" -unattended -nop4 -nosplash -RenderOffscreen -nohmd -nocef -ddc=InstalledNoZenLocalFallback -SharedDataCachePath=None -ShaderWorkingDir="C:\Git\GMTCK_MR\Intermediate\ShaderWorking" -ExecCmds="Automation RunTests CXMR.;Quit" -TestExit="Automation Test Queue Empty" -abslog="C:\Git\GMTCK_MR\Saved\<이름>.log"
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\Git\GMTCK_MR\GMTCK_MR.uproject" -unattended -nop4 -nosplash -RenderOffscreen -nohmd -nocef -ddc=InstalledNoZenLocalFallback -SharedDataCachePath=None -ShaderWorkingDir="C:\Git\GMTCK_MR\Intermediate\ShaderWorking" -ExecCmds="Automation RunTests MRBase.;Quit" -TestExit="Automation Test Queue Empty" -abslog="C:\Git\GMTCK_MR\Saved\<이름>.log"
 ```
 
-- 바꾼 부분만 돌릴 때는 `CXMR.` 대신 `CXMR.Alignment`처럼 좁힌다. 지금 접두어: `CXMR.Alignment`, `CXMR.Panels`, `CXMR.Parts`, `CXMR.PointAlignment`, `CXMR.Regression`, `CXMR.ReviewFix`, `CXMR.ReviewState`, `CXMR.USB`.
+- 바꾼 부분만 돌릴 때는 `MRBase.` 대신 `MRBase.Alignment`처럼 좁힌다. 지금 접두어: `MRBase.Alignment`, `MRBase.Panels`, `MRBase.Parts`, `MRBase.PointAlignment`, `MRBase.Regression`, `MRBase.ReviewFix`, `MRBase.ReviewState`, `MRBase.USB`.
 - 결과: 로그의 `Found N automation tests`, 각 `Result={Success}`, `TEST COMPLETE. EXIT CODE: 0`.
 - **자동화 시험 통과는 헤드셋 시험 통과가 아니다.** 마커·손 추적·패스스루·깊이는 헤드셋에서만 확인된다.
 

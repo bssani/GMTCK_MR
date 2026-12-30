@@ -1,9 +1,9 @@
-# CXMR 헤드셋 실측 체크리스트 (Varjo XR-4)
+# MRBase 헤드셋 실측 체크리스트 (Varjo XR-4)
 
 첫 실기 검증용. **지금까지 MR 기능 중 실기에서 확인된 것은 하나도 없다** — 전부 PIE(헤드셋 없음)까지만
 검증돼 있다. 이 문서는 무엇을 어떤 순서로 확인할지와, "안 되는 것처럼 보이지만 정상"인 경우를 적어둔다.
 
-테스트 맵: `/Game/Map/L_Main`. 실행하면 `BP_CXMRGameMode`가 `BP_CXMRPawn`을 스폰한다.
+테스트 맵: `/Game/Map/L_Main`. 실행하면 `BP_MRGameMode`가 `BP_MRPawn`을 스폰한다.
 
 ---
 
@@ -13,7 +13,7 @@
 |---|---|
 | `VehicleRoot_TestCar`가 앞쪽 2.5m에 보임 | 흰 큐브 2개(바디 + 캐빈)로 된 더미 차량 |
 | 모니터에 컨트롤 창이 따로 뜸 | 진행자용 Review / Alignment / Settings 통합 창 하나(§5) |
-| 콘솔 `CXMR.DebugMarkers 1` (또는 컨트롤 창 Settings → Marker axes and labels) | 마커 계측기 켜기 — §3에서 씀 |
+| 콘솔 `MR.DebugMarkers 1` (또는 컨트롤 창 Settings → Marker axes and labels) | 마커 계측기 켜기 — §3에서 씀 |
 
 ---
 
@@ -23,6 +23,7 @@
 
 - [ ] 헤드셋 PC에 UE 5.8을 설치하고 프로젝트를 새로 받아 빌드한다. 5.7에서 만든 `Binaries`·`Intermediate`는 다시 만들어진다.
 - [ ] 엔진 폴더(`UE_5.8/Engine/Plugins/Marketplace`)에 Varjo 플러그인을 따로 설치하지 않는다. 프로젝트의 `Plugins/VarjoPlugin`(1.2.8)과 겹친다.
+- [ ] `MRBase` 이름 변경이 들어간 버전을 처음 실행하면 로그에 `LogMRSavedFolder: Copied saved settings`가 찍히고, 전에 저장한 정렬값과 튜닝값이 그대로 나오는지 본다. 콘솔 명령은 `CXMR.` 대신 `MR.`로 시작한다.
 - [ ] 플레이를 시작할 때 크래시가 없는지 본다. 있으면 로그를 통째로 보낸다.
 - [ ] §1 패스스루 → §3 마커 보정·저장·복원 → §8 손 추적을 5.7 때와 비교한다.
 - [ ] 차량이나 컨트롤러 모델에 **유령 그림자**가 겹쳐 보이는지 본다. 보이면 콘솔에 `r.Shadow.Preshadows 0`을 넣고 사라지는지 적는다. Varjo 1.2.8 CHANGELOG에 나온 UE 5.8 QuadView 문제다.
@@ -36,10 +37,10 @@
 - ✅ 기대: 실제 방이 보이기 시작
 - ⚠️ **가상 하늘·바닥이 남아 실제 세계를 가리면** `B`(VR Background)를 눌러 끈다.
   `SkyAtmosphere` / `ExponentialHeightFog` / `VolumetricCloud` / `SM_SkySphere` / `Floor`에
-  `CXMRSceneObjectComponent(VROnly)`가 붙어 있어 한 번에 화면에서 빠진다. 조명·반사에는 계속 남으므로 MR에서도
+  `MRSceneObjectComponent(VROnly)`가 붙어 있어 한 번에 화면에서 빠진다. 조명·반사에는 계속 남으므로 MR에서도
   가상 물체 밝기가 VR과 같아야 한다(2026-09-14 수정 — 전에는 액터를 숨겨 스카이라이트가 꺼지면서 어두워졌다).
 - ❌ **컨트롤 창의 Mixed reality 체크가 안 켜지면** = CVar를 못 찾은 것. 로그에
-  `LogCXMR: Warning: Mixed reality toggle ignored` 가 찍힌다. (상태를 거짓으로 바꾸지 않도록 만든 동작)
+  `LogMRBase: Warning: Mixed reality toggle ignored` 가 찍힌다. (상태를 거짓으로 바꾸지 않도록 만든 동작)
 
 ### 🔴 `B`를 껐는데 검정 화면이면 — 알파 문제 (미해결)
 
@@ -60,8 +61,8 @@ test가 **컴포지터 레이어**에서 처리되어 알파 합성 경로를 �
 리빌드도 에디터도 없이 콘솔만으로 원인을 가리는 절차가 들어 있다. 용의자는 넷이고
 (`PP_MR` / TSR 알파 / scene color format / 알파 전파), 각각 콘솔 한 줄로 갈린다.
 
-리빌드했다면 먼저 `CXMR.DumpMRState` 한 줄로 전부 찍어본다 — 콘솔로는 못 보는
-"플러그인이 판단하는 MR 상태 vs CXMR 캐시" 대조가 들어 있고, 둘이 어긋나면 알파 이전에 그게 원인이다.
+리빌드했다면 먼저 `MR.DumpMRState` 한 줄로 전부 찍어본다 — 콘솔로는 못 보는
+"플러그인이 판단하는 MR 상태 vs MRBase 캐시" 대조가 들어 있고, 둘이 어긋나면 알파 이전에 그게 원인이다.
 
 ## 2. 뷰 오프셋 / Depth
 
@@ -81,7 +82,7 @@ test가 **컴포지터 레이어**에서 처리되어 알파 합성 경로를 �
 그래서 실제로는 **방 전체가 무한 거리까지** depth test 대상이었고, 원거리·반사면의 불안정한 추정
 depth 때문에 가상 물체가 심하게 깜빡였다.
 
-지금은 CXMR이 range를 **기본으로 켜고 0.0–0.75m로 시작**한다. 확인할 것:
+지금은 MRBase가 range를 **기본으로 켜고 0.0–0.75m로 시작**한다. 확인할 것:
 1. `T`를 켠 상태에서 깜빡임이 줄었는가
 2. `Y`로 range를 **끄면** 깜빡임이 다시 나타나는가 (원인 확정)
 3. `↑`로 FarZ를 넓혀가며 **어느 거리부터** 불안정해지는지 — 이 값이 실차 세팅의 기준이 된다
@@ -91,11 +92,11 @@ depth 때문에 가상 물체가 심하게 깜빡였다.
 
 ### 튜닝 창으로 값 정하기 (2026-09-14 추가)
 
-모니터 왼쪽 위 **`CXMR Tuning` 창**에서 숫자를 직접 넣을 수 있다(`Operating-Guide.md` §7). 위 3번의 FarZ는
+모니터 왼쪽 위 **`MR Control` 창**의 Advanced settings에서 숫자를 직접 넣을 수 있다(`Operating-Guide.md` §7). 위 3번의 FarZ는
 화살표 키로 조금씩 옮기는 것보다 여기서 넣는 게 빠르다.
 
 1. **Depth → Range far**를 바꾸면 손이 가상 물체를 가리기 시작하는 거리가 바뀌는가
-2. 앱을 껐다 켜도 그 값이 그대로인가 (`Saved/CXMR/Tuning.json`에 PC별로 저장)
+2. 앱을 껐다 켜도 그 값이 그대로인가 (`Saved/MRBase/Tuning.json`에 PC별로 저장)
 3. **MR에서 차가 여전히 어두우면** **Display → Exposure compensation**을 올려 VR과 비슷해지는 값을 적는다
 4. **근거리 가상 물체가 실물보다 위·아래로 어긋나면** **Mixed reality → View offset**을
    0(눈)과 1(카메라) 사이로 옮겨 가며 어느 값에서 겹치는지 적는다
@@ -106,12 +107,12 @@ depth 때문에 가상 물체가 심하게 깜빡였다.
 ### 🔴 0단계 — 마커 추적이 켜졌는지 본다
 
 **2026-09-15부터 MarkerAnchor 차량은 시작할 때 마커 추적을 자동으로 켠다**(XR 세션이 올라올 때까지 최대 20초 재시도).
-로그에 `LogCXMRPlacement: Marker tracking started for calibration.`이 찍히고 컨트롤 창의 Marker tracking이 체크된다.
+로그에 `LogMRPlacement: Marker tracking started for calibration.`이 찍히고 컨트롤 창의 Marker tracking이 체크된다.
 20초 안에 못 켜면 `Marker tracking could not be started within 20 s` 경고가 찍힌다 → 헤드셋이 올라온 뒤 `V`를 누른다.
 
-**그 다음 `CXMR.DebugMarkers 1`을 켜고 실물 마커를 시야에 넣는다.**
+**그 다음 `MR.DebugMarkers 1`을 켜고 실물 마커를 시야에 넣는다.**
 
-1. **감지 자체**: 마커 pose가 그려지는가? 로그에 `LogCXMRDebug: DETECTED id=N`이 찍힌다.
+1. **감지 자체**: 마커 pose가 그려지는가? 로그에 `LogMRDebug: DETECTED id=N`이 찍힌다.
    마커 위에 **`ID N  Stationary` 라벨이 헤드셋에서 읽히는가**(글자가 나를 향하는가). `mode ?`면 플러그인이 그 마커를 모른다
 2. **학습**: 차를 넘버패드·튜닝 창으로 실물에 맞추고, 마커가 모두 보일 때 튜닝 창 **Learn marker layout**.
    로그에 `Learned marker layout ... N added`. 프로파일에 번호를 넣을 필요는 없다(무효 id 0은 무시된다)
@@ -125,7 +126,7 @@ depth 때문에 가상 물체가 심하게 깜빡였다.
 저장과 복원 모두 마커 표본에 영향을 받으므로 **로그로 구분한다**. 저장 캡처는 보정용 평균과 분리한 새 표본을 쓰고, 복원은 모든 필요 마커의 정착 평균을 쓴다.
 
 - [ ] 저장 로그의 마커별 표본 수·흩어짐·평균 월드 좌표·LocalOffset과 차량 Root 위치·yaw를 기록한다.
-- [ ] 앱 재시작 세 번마다 `CXMR.DumpMarkers`와 `LogCXMRAlignment` 복원 로그를 남긴다.
+- [ ] 앱 재시작 세 번마다 `MR.DumpMarkers`와 `LogMRAlignment` 복원 로그를 남긴다.
 - [ ] `Restored saved world pose`면 저장한 Root 위치와 같은지, `Restored from markers`면 최대 원점 이동 거리(cm)와 최종 위치·yaw·fit 오차를 비교한다.
 - [ ] 기본 원점 재사용 허용값은 위치 0.3cm, 단일 마커 yaw 0.3deg다. 이 값의 현장 적합성은 아직 `not-tested`다.
 - [ ] 필요 마커가 한 개인 프로필은 한 개로 보정·복원이 되는지 확인한다. 두 개 이상인 프로필은 하나만 보여도 배치되던 이전 경로가 없어야 한다.
@@ -154,7 +155,7 @@ depth 때문에 가상 물체가 심하게 깜빡였다.
 
 **먼저 마커를 얼마나 정확히 재는지 본다.** 이 숫자가 정렬 정확도의 한계다.
 
-- [ ] 같은 점을 5번 잰다. `LogCXMRPoints`의 `world=` 값이 서로 얼마나 다른지 적는다.
+- [ ] 같은 점을 5번 잰다. `LogMRPoints`의 `world=` 값이 서로 얼마나 다른지 적는다.
 - [ ] 같은 점에서 마커를 90도 돌려 다시 잰다. 값이 크게 달라지면 마커 중심이 점에서 벗어났거나 인쇄 크기가 틀린 것이다.
 - [ ] 자로 잰 두 점 사이 거리와 `world=` 값으로 계산한 거리를 비교한다. 마커 크기(50mm, 150mm)와 보는 거리도 적는다.
 
@@ -177,12 +178,12 @@ CustomDepth에만 그려진다).
   `MRMask` 스칼라가 1로 가는지
 - ⚠️ **§1의 알파 문제가 먼저 해결돼야 판정할 수 있다.** 패스스루 자체가 안 뜨는 상태에서는
   마스킹이 되는지 안 되는지 구분이 불가능하다 — 2026-07-27 세션의 "아예 안 보임"이 그 상황이었다.
-- `MaskParameters`가 비어 있으면 이제 로그에 `LogCXMRMask: Warning: Masking cannot be applied`가
+- `MaskParameters`가 비어 있으면 이제 로그에 `LogMRMask: Warning: Masking cannot be applied`가
   찍힌다(이전에는 무성으로 죽었다). 기본값은 C++에서 `PP_MRParameters`로 붙는다.
 
 실물 스티어링 휠 테스트는 이 큐브를 휠 위치·크기로 옮기면 된다.
 
-## 5. CXMR Control / Advanced settings
+## 5. MR Control / Advanced settings
 
 이 절은 헤드셋 PC에서 확인한다. 실제 헤드셋 검증은 **not-tested**다.
 
@@ -235,23 +236,23 @@ Axis1D IA를 지정한다 — 애셋이 아직 없다.)
 
 - ✅ 기대: 손을 시야에 넣으면 관절 26개가 손을 따라 움직인다
 - 로그가 답을 말해준다:
-  - `LogCXMRHands: Hand tracker present: yes/NO` — 플러그인 자체가 있는지
-  - `LogCXMRHands: Warning: LEFT/RIGHT hand acquired/lost` — 실제 추적 획득·상실 시점
+  - `LogMRHands: Hand tracker present: yes/NO` — 플러그인 자체가 있는지
+  - `LogMRHands: Warning: LEFT/RIGHT hand acquired/lost` — 실제 추적 획득·상실 시점
   - `Hand visualization ON — ... hand data received: left no, right no` + 5초 뒤 `No hand data from the OpenXR runtime` —
     **런타임이 손을 한 번도 보내지 않았다**(2026-09-15 테스트 PC에서 실제로 이 상태였다: 확장은 켜졌는데 acquired가 한 번도 없음).
     앱 쪽은 할 게 없다 → Varjo Base > Settings > System > Experimental > Hand tracking(Varjo / Ultraleap)을 확인하고 플레이를 다시 시작.
     튜닝 창 Hands의 `Right index tip`도 `no hand data from the runtime`으로 나온다(`not tracked (lost)`는 받다가 놓친 것)
 - ⚠️ **손이 얼어붙은 채 남아 보이면 그건 버그가 아니라 방지된 상황이다** — 트래커는 추적이 끊겨도
-  마지막 포즈를 계속 반환한다(원점으로 튀는 걸 막으려고). CXMR은 `bIsTracked`를 확인해 그리지
+  마지막 포즈를 계속 반환한다(원점으로 튀는 걸 막으려고). MRBase는 `bIsTracked`를 확인해 그리지
   않으므로, 손이 사라지면 실제로 추적이 끊긴 것이다.
 - 확인할 것: **추적 범위**(어느 각도·거리에서 끊기는지), **지터**, 컨트롤러를 든 손도 잡히는지.
 
 ### 손이 실제 손과 어긋나 보이면 (2026-09-14 실측: 스켈레톤이 손보다 위·앞에 떴다)
 
-CXMR 쪽 변환은 확인했다 — 폰·카메라에 오프셋이 없고, 손 관절과 머리 위치가 같은 트래킹 원점에서 온다.
+MRBase 쪽 변환은 확인했다 — 폰·카메라에 오프셋이 없고, 손 관절과 머리 위치가 같은 트래킹 원점에서 온다.
 그러니 차이는 **트래킹 데이터**나 **렌더 위치**에서 온다. 튜닝 창 **Hands** 분류로 가른다.
 
-1. **얼마나 틀렸나 재기** — `CXMR.DebugMarkers 1`로 마커가 잡힌 상태에서 오른손 검지 끝을 마커 **중앙에 댄다**.
+1. **얼마나 틀렸나 재기** — `MR.DebugMarkers 1`로 마커가 잡힌 상태에서 오른손 검지 끝을 마커 **중앙에 댄다**.
    `Tip minus marker`가 오차다(머리 기준 fwd / right / up, cm). 손끝 두께 때문에 1cm 안팎은 정상
 2. **어긋남이 일정한가** — 마커를 가까운 곳(약 40cm)과 먼 곳(약 70cm)에 두고 1을 반복한다
    - 두 곳의 오차가 비슷하다 → 고정 오프셋. 4로 바로 맞춘다
@@ -301,7 +302,7 @@ USB 포트·손 접촉은 `project/pqdq-usb-access` 브랜치에 있다.
 - [ ] 옛 `Display.Exposure`만 있는 설정은 MR·VR 양쪽으로 이어진다. 새 키가 하나라도 있으면 옛 키로 빈 모드를 채우지 않는다.
 - [ ] VR에서 MR 전용 깊이·마스킹 설정이 비활성화된다. 카메라 밝기는 Varjo Base에서 확인한다.
 - [ ] 실제 foveated rendering은 런타임 설정으로 확인한다. 시각화 오버레이는 제거됐다.
-- [ ] 프로그램별 Blueprint의 옛 컴포넌트·입력 호출을 정리한 뒤 컴파일한다. `/CXMR/` 공통과 `/Game/` 프로그램 데이터 경계를 유지한다.
+- [ ] 프로그램별 Blueprint의 옛 컴포넌트·입력 호출을 정리한 뒤 컴파일한다. `/MRBase/` 공통과 `/Game/` 프로그램 데이터 경계를 유지한다.
 
 ## 15. XR-4 base station 판 첫 시험 (2026-10-15)
 

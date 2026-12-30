@@ -1,4 +1,4 @@
-# CXMR 사용법
+# MRBase 사용법
 
 이 프로젝트를 **어떻게 작동시키는가**. 마커 번호를 바꾸고, 차량을 갈아끼우고, 세션을 돌리는 실무 절차.
 
@@ -11,7 +11,7 @@
 | `MR-Environment.md` | **방을 어떻게 꾸미는가** — 검정 천·조명·바닥, 그리고 전후를 수치로 재는 법 |
 | `Editor-Followup.md` | 에디터가 열려 있어야 하는 미완 작업 (PP_MR 알파, WBP 행, 마커 ID) |
 
-**애셋 경로 규칙**: `/CXMR/...` = 플러그인(템플릿 공통, 건드리면 모든 프로그램에 영향).
+**애셋 경로 규칙**: `/MRBase/...` = 플러그인(템플릿 공통, 건드리면 모든 프로그램에 영향).
 `/Game/...` = 이 프로젝트(프로그램별 데이터). **프로그램마다 다른 값은 전부 `/Game/`에 둔다.**
 
 ---
@@ -20,10 +20,10 @@
 
 1. `GMTCK_MR.uproject` 열기
 2. `/Game/Map/L_Main` 열기 → **Play**
-3. 보여야 하는 것: 앞쪽 2.5m에 흰 큐브 차량과 모니터의 **CXMR Control 통합 창**(진행자용, §7).
+3. 보여야 하는 것: 앞쪽 2.5m에 흰 큐브 차량과 모니터의 **MR Control 통합 창**(진행자용, §7).
    착용자는 실물 차량·부품을 보고, 진행자는 데스크톱 창을 조작한다(§7)
 
-GameMode(`BP_CXMRGameMode`)가 `BP_CXMRPawn`을 자동 스폰한다. 레벨에 pawn을 배치할 필요 없다.
+GameMode(`BP_MRGameMode`)가 `BP_MRPawn`을 자동 스폰한다. 레벨에 pawn을 배치할 필요 없다.
 
 ---
 
@@ -102,7 +102,7 @@ GameMode(`BP_CXMRGameMode`)가 `BP_CXMRPawn`을 자동 스폰한다. 레벨에 p
 - 끄면(= 마커 기울기를 그대로 따름) **차가 진짜로 기울어 서 있는 경우에만** 쓴다. 튜닝 창 `Keep level`
 - ⚠️ **yaw는 따라간다.** 마커를 수평면에서 돌려 붙이면 차도 그만큼 돌아간다 — 기울기(pitch/roll)만 버린다
 
-조정 속도는 `BP_CXMRPawn → VarjoInput → Offset Adjust Speed`(cm·deg/초, 기본 10).
+조정 속도는 `BP_MRPawn → VarjoInput → Offset Adjust Speed`(cm·deg/초, 기본 10).
 
 ### 아무 반응이 없는 키 — 제거된 매핑
 
@@ -119,13 +119,13 @@ Varjo 플러그인은 range가 **비활성이면 컴포지터에 `farZ = HUGE_VA
 추정 depth는 반사면·검은 표면·원거리에서 불안정하므로(§Varjo-Capabilities §3), 경계가 매 프레임
 요동치며 이것이 flickering으로 보인다.
 
-CXMR은 이제 range를 **기본으로 켜고 0.0–0.75m로 시작**한다. `Y`로 끄고 켤 수 있으며,
+MRBase는 이제 range를 **기본으로 켜고 0.0–0.75m로 시작**한다. `Y`로 끄고 켤 수 있으며,
 방향키로 경계를 실시간 조절한다. 패널에 현재 값이 표시된다(range가 꺼져 있으면 `unbounded`).
 
 ⚠️ **range 밖은 실세계가 통째로 사라진다.** 좁힐수록 안전한 게 아니라 **구멍이 커진다.**
 손만 보이면 되면 0.75m, 대시보드까지면 1.2m 정도부터 시험한다.
 
-조절 속도는 `BP_CXMRPawn → VarjoInput → Depth Range Adjust Speed`(m/s, 기본 0.5).
+조절 속도는 `BP_MRPawn → VarjoInput → Depth Range Adjust Speed`(m/s, 기본 0.5).
 
 ### 컨트롤러 (Varjo XR-4)
 
@@ -142,7 +142,7 @@ CXMR은 이제 range를 **기본으로 켜고 0.0–0.75m로 시작**한다. `Y`
 ## 3. 마커 설정 바꾸기 ★ 가장 자주 하는 작업
 
 **편집 위치**: `/Game/Vehicle/Example/DA_MarkerProfile_TestCar`
-(프로그램마다 새로 만든다 — `UCXMRMarkerProfile` 타입의 Data Asset)
+(프로그램마다 새로 만든다 — `UMRMarkerProfile` 타입의 Data Asset)
 
 `Markers` 배열에 엔트리를 추가한다. 엔트리 하나 = 물리 마커 하나.
 
@@ -199,7 +199,7 @@ Local Offset은 그때 의미가 없다. 그래서 반대로 한다 — **눈으
 
 다음 실행은 필요한 마커 **전부**가 관측되고 정착이 끝나야 복원한다. 하나라도 빠지면 차를 움직이지 않고 빠진 ID를 표시한다.
 필요 마커가 한 개인 프로필은 그 한 개로 보정·복원할 수 있다. 미세조정·눈 정렬처럼 사용자가 직접 차를 옮기는 기능은 그대로다.
-`CXMR.LearnMarkers`도 등록된 필요 마커 전부가 관측 중일 때만 학습한다. 미등록 번호 추가는 유지하되 Marker Follower 번호는 추가하지 않는다.
+`MR.LearnMarkers`도 등록된 필요 마커 전부가 관측 중일 때만 학습한다. 미등록 번호 추가는 유지하되 Marker Follower 번호는 추가하지 않는다.
 원본 초기화는 관측 없이 원본 오프셋 파일을 쓰므로 이 저장 조건에서 제외한다.
 
 ### 왜 마커가 필요한가 — 첫 정렬은 어차피 수동인데
@@ -209,8 +209,8 @@ Local Offset은 그때 의미가 없다. 그래서 반대로 한다 — **눈으
 앱이나 헤드셋을 다시 켰을 때 **트래킹 원점이 유지되는지는 추적 환경에 달려 있다.** 저장은 차량 Root 월드 포즈(`worldPose`)와 같은 캡처 평균의 마커 월드 좌표(`markerWorld`)도 기록한다.
 복원 시 모든 마커 평균이 저장 위치에서 0.3cm 이내이면 저장한 차량 월드 포즈를 그대로 쓴다. 단일 마커는 yaw 차이도 0.3deg 이내여야 한다.
 넘으면 저장된 마커↔차량 관계로 다시 계산한다. 새 필드가 없는 기존 파일과 원본 초기화 파일도 마커 기준으로 복원한다.
-상태와 `LogCXMRAlignment`에 `Restored saved world pose` 또는 `Restored from markers`와 최대 원점 이동 거리(cm)가 표시된다.
-`CXMR.DumpMarkers`로 현재 마커 월드 위치·회전(cm·deg)을 로그에 남긴다. 헤드셋 검증은 별도이며 아직 `not-tested`다.
+상태와 `LogMRAlignment`에 `Restored saved world pose` 또는 `Restored from markers`와 최대 원점 이동 거리(cm)가 표시된다.
+`MR.DumpMarkers`로 현재 마커 월드 위치·회전(cm·deg)을 로그에 남긴다. 헤드셋 검증은 별도이며 아직 `not-tested`다.
 
 | | 마커 없음 | 마커 + 학습 |
 |---|---|---|
@@ -225,9 +225,11 @@ Local Offset은 그때 의미가 없다. 그래서 반대로 한다 — **눈으
 ### 저장 위치
 
 ```
-Saved/CXMR/MarkerCalib_<id>_<vehicle-key>.json          ← 현재 값
-Saved/CXMR/MarkerCalib_<id>_<vehicle-key>.startup.json  ← 세션 시작 시 백업
+Saved/MRBase/MarkerCalib_<id>_<vehicle-key>.json          ← 현재 값
+Saved/MRBase/MarkerCalib_<id>_<vehicle-key>.startup.json  ← 세션 시작 시 백업
 ```
+
+이름이 `CXMR`이던 때의 `Saved/CXMR`가 있고 `Saved/MRBase`가 없으면 처음 실행할 때 한 번 복사한다. 원본은 그대로 둔다.
 
 `<id>`는 마커 프로필의 **Calibration Id**다. `<vehicle-key>`는 차량 Data Asset 경로의 해시다.
 같은 마커 프로필을 쓰는 차량도 별도 파일을 사용한다. 기존 마커 전용 파일은 차량별 파일이 없을 때 읽는다.
@@ -260,9 +262,9 @@ Saved/CXMR/MarkerCalib_<id>_<vehicle-key>.startup.json  ← 세션 시작 시 �
 
 | 명령 | 하는 일 |
 |---|---|
-| `CXMR.LearnMarkers` | 지금 차량 포즈 기준으로 마커 배치를 학습하고 저장 |
-| `CXMR.SaveCalibration` | 현재 값을 복원 정보와 함께 재저장. 수동 조정 후에는 확인·캡처 절차를 따름 |
-| `CXMR.ResetCalibration` | 원본 마커 값으로 복원. 차량별 원본 저장으로 이전 공용 파일 재적용 방지 |
+| `MR.LearnMarkers` | 지금 차량 포즈 기준으로 마커 배치를 학습하고 저장 |
+| `MR.SaveCalibration` | 현재 값을 복원 정보와 함께 재저장. 수동 조정 후에는 확인·캡처 절차를 따름 |
+| `MR.ResetCalibration` | 원본 마커 값으로 복원. 차량별 원본 저장으로 이전 공용 파일 재적용 방지 |
 
 `NumPad Enter` 한 번으로 새 캡처·자동 저장을 요청한다. 모든 필요 마커를 유지하고 완료를 기다린다.
 
@@ -311,7 +313,7 @@ roll/pitch는 0으로 고정한다(차는 바닥에 평평히 놓인다는 가�
 ### 지금 프로젝트 상태
 
 `DA_MarkerProfile_TestCar`의 작성값은 이 작업에서 변경하지 않았다. ID 0은 무효이며 보정에 쓰지 않는다.
-→ 실물 마커로는 **Learn을 한 번 해야** 레이아웃이 생긴다. 이후 `Saved/CXMR/MarkerCalib_DA_MarkerProfile_TestCar.json`에 남는다.
+→ 실물 마커로는 **Learn을 한 번 해야** 레이아웃이 생긴다. 이후 `Saved/MRBase/MarkerCalib_DA_MarkerProfile_TestCar.json`에 남는다.
 
 ---
 
@@ -327,21 +329,21 @@ roll/pitch는 0으로 고정한다(차는 바닥에 평평히 놓인다는 가�
 
 ### 직접 만드는 법
 
-1. Content Browser에서 `/Game/` 아래 원하는 폴더에 Blueprint Class를 만들고, 부모로 **CXMR Marker Follower**를 고른다(예: `BP_Dynamic`).
+1. Content Browser에서 `/Game/` 아래 원하는 폴더에 Blueprint Class를 만들고, 부모로 **MR Marker Follower**를 고른다(예: `BP_Dynamic`).
 2. BP를 열어 루트 아래에 Static Mesh를 붙인다. 실물 박스 치수에 맞춘다(엔진 큐브는 100 cm, 30 cm 박스면 Scale 0.3).
 3. Class Defaults(또는 레벨에 놓은 뒤 Details)에서 `Marker Id`에 박스에 붙인 마커 번호를 넣는다. **차량 보정 마커와 다른 번호**를 쓴다.
 4. `Tracking Mode`를 고른다. 움직이는 물체는 Dynamic이다.
 5. 레벨에 놓는다. 위치는 상관없다. 마커가 보이면 그 자리로 간다.
 6. 메시가 실물 박스와 어긋나면 `Marker To Actor`로 맞춘다. 마커가 박스 윗면 가운데에 있다면, 박스 중심은 마커에서 박스 높이의 절반만큼 면 안쪽이다. 어느 축이 면 바깥인지는 마커 축 표시로 확인한다.
 
-값은 `CXMR → Marker Follower`에 있다. `Follow`를 끄면 현재 위치에서 멈추고, 켜면 다음 마커 이벤트부터 따라간다.
+값은 `MR → Marker Follower`에 있다. `Follow`를 끄면 현재 위치에서 멈추고, 켜면 다음 마커 이벤트부터 따라간다.
 `When Lost` 기본은 Hold(마지막 자리 유지), Hide면 숨겼다가 다시 관측되면 나타난다.
 라벨은 `waiting`(아직 관측 안 됨), `lost`(놓침), 런타임이 보고한 `Dynamic`/`Stationary`다. 모드를 읽을 수 없으면 `mode ?`다.
 `Marker Id` 0은 동작하지 않는다. 마커 추적이 꺼져 있으면 `V` 또는 컨트롤 창으로 켠다.
 키·버튼은 BP의 `Set Follow`/`Set Tracking Mode`에 연결할 수 있으며, `Is Marker Tracked`와 `On Marker Found`/`On Marker Lost`로 색 등을 바꿀 수 있다.
 같은 번호의 follower가 둘이면 둘 다 따라가며 마지막 모드 요청이 이긴다. 종료하면 보정 마커는 프로필 모드, 그 밖의 마커는 Stationary로 되돌린다.
 
-이 C++ 부모는 플러그인 코드다. 자식 BP·메시·레벨 배치는 프로젝트의 `/Game/` 데이터로 만들고 `/CXMR/` 공통 애셋은 바꾸지 않는다.
+이 C++ 부모는 플러그인 코드다. 자식 BP·메시·레벨 배치는 프로젝트의 `/Game/` 데이터로 만들고 `/MRBase/` 공통 애셋은 바꾸지 않는다.
 헤드셋 시험은 [체크리스트 §15-4](Headset-Test-Checklist.md#15-4-박스에-붙인-마커를-메시가-잘-따라가는가)로 한다. 로컬 자동화는 실제 추적 지연·떨림을 확인하지 않는다.
 
 ---
@@ -354,7 +356,7 @@ roll/pitch는 0으로 고정한다(차는 바닥에 평평히 놓인다는 가�
 
 ### 준비 (차량마다 한 번)
 
-1. 차량 Blueprint(`/Game/`)를 열고 **CXMR Align Point**를 3~4개 더한다.
+1. 차량 Blueprint(`/Game/`)를 열고 **MR Align Point**를 3~4개 더한다.
 2. 각 점의 Location에 그 지점의 차량 좌표(cm)를 넣는다. 메시 위가 아니어도 된다. `Order`는 재는 순서, `Label`은 창에 보일 이름이다.
 3. 시트나 핸들처럼 위치를 바꾸는 부분은 `Check Only`를 켠다. 차를 놓는 데는 쓰지 않고 오차만 보여 준다.
 4. 측정용 마커를 평평한 판에 붙인다. 다른 마커가 쓰지 않는 번호여야 한다.
@@ -388,7 +390,7 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 
 ## 4. 차량 추가 / 교체
 
-### 차량 프로파일 (`UCXMRVehicleProfile`)
+### 차량 프로파일 (`UMRVehicleProfile`)
 
 `/Game/Vehicle/[프로그램]/DA_Vehicle_XXX`
 
@@ -400,7 +402,7 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 | **Vehicle Root Offset** | 모델 피벗이 마커 오프셋 기준과 어긋날 때 보정 |
 | **Ergonomics** | 선택적으로 추가한 Ergonomics 컴포넌트의 퍼센타일 착좌 데이터 |
 
-### 차량 목록 (`UCXMRVehicleCatalog`)
+### 차량 목록 (`UMRVehicleCatalog`)
 
 `Vehicles` 배열에 프로파일들을 넣으면 차량 순환이 동작한다.
 **카탈로그를 지정하지 않으면 차량 순환만 조용히 무시된다**.
@@ -417,7 +419,7 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 
 ## 5. 배경과 마스크 오브젝트
 
-액터에 **`CXMR Scene Object` 컴포넌트**를 붙이고 Role만 고르면 된다. 중앙 목록은 없다 —
+액터에 **`MR Scene Object` 컴포넌트**를 붙이고 Role만 고르면 된다. 중앙 목록은 없다 —
 **역할이 없는 액터는 항상 보인다.**
 
 | Role | 동작 | 쓰는 곳 |
@@ -448,7 +450,7 @@ PIE 흰 큐브(노출 0): 밝은 면 228 / 그림자 면 108. VR 배경을 숨�
 
 ## 6. 착좌 위치 (Human Factors)
 
-`UCXMRErgonomicsProfile`의 `Positions[]`: `{Name, Eye Point, bHasHipPoint, Hip Point}`
+`UMRErgonomicsProfile`의 `Positions[]`: `{Name, Eye Point, bHasHipPoint, Hip Point}`
 Eye Point는 **차량 로컬 좌표**다(차와 함께 움직인다).
 
 **조작**: `VarjoInput → Cycle Manikin Action`에 Axis1D IA를 지정하면 스틱 flick으로 순환한다
@@ -471,9 +473,9 @@ Eye Point는 **차량 로컬 좌표**다(차와 함께 움직인다).
 
 ## 7. 컨트롤 패널 조정
 
-### CXMR Control과 Advanced settings
+### MR Control과 Advanced settings
 
-기본 창 **CXMR Control**(480×820)은 MR/VR, 헤드셋과 정렬 상태를 항상 위에 표시한다. 탭은 **Calibration / Vehicle**이다. 내용이 길면 탭 안만 스크롤한다. 두 창 모두 크기를 바꿀 수 있다.
+기본 창 **MR Control**(480×820)은 MR/VR, 헤드셋과 정렬 상태를 항상 위에 표시한다. 탭은 **Calibration / Vehicle**이다. 내용이 길면 탭 안만 스크롤한다. 두 창 모두 크기를 바꿀 수 있다.
 
 앱은 기본적으로 MR을 요청하고, OpenXR 세션이 실행되면 **MR → 깊이 테스트 → 깊이 범위 → (깊이 테스트가 켜졌을 때만) 실세계 깊이 추정** 순서로 적용한다. 깊이 테스트는 기본으로 꺼져 있으므로 실세계 깊이 추정도 적용하지 않는다. 저장된 `Depth.Test: 1`이 있으면 그 값이 우선한다. 손 가림은 Varjo Base Pro 4.16 이상의 **Occlusion → Hands**로 한다. 앱 깊이 테스트와 함께 켜지 않는다. 세션 전에는 Varjo 런타임을 호출하지 않는다. 20초 동안은 시작 대기, 이후에는 `Headset not running`이다. 늦게 세션이 시작돼도 요청을 적용한다. `Advanced settings… → MR → Start in MR`을 끄면 다음 실행은 VR로 시작한다.
 
@@ -489,9 +491,9 @@ Eye Point는 **차량 로컬 좌표**다(차와 함께 움직인다).
 
 다음 실행에는 모든 필요 마커의 정착 평균 뒤 자동 복원한다. 원점이 유지됐으면 저장 월드 포즈, 움직였거나 구 파일이면 마커로 재계산한다. 이미 완료한 정렬은 가림·재관측으로 움직이지 않는다. 실물 마커·모델 오프셋·좌석이 달라지면 다시 맞춰 저장한다.
 
-**Vehicle**은 Loader 카탈로그의 실제 차량을 선택한다. `Alignment group`은 그룹이 있는 경우만 보인다. 같은 목업의 차량은 같은 그룹과 같은 마커 구성을 쓰고 모델 원점 차이는 `VehicleRootOffset`으로 맞춘다. 그룹 이름을 바꾼 뒤에는 차량을 다시 로드한다. 그룹 저장은 `Saved/CXMR/AlignmentGroup_*.json`, 그룹이 `None`이면 차량별 `MarkerCalib_*.json`이다. 다른 마커 구성은 그룹 저장을 적용·덮어쓰지 않는다.
+**Vehicle**은 Loader 카탈로그의 실제 차량을 선택한다. `Alignment group`은 그룹이 있는 경우만 보인다. 같은 목업의 차량은 같은 그룹과 같은 마커 구성을 쓰고 모델 원점 차이는 `VehicleRootOffset`으로 맞춘다. 그룹 이름을 바꾼 뒤에는 차량을 다시 로드한다. 그룹 저장은 `Saved/MRBase/AlignmentGroup_*.json`, 그룹이 `None`이면 차량별 `MarkerCalib_*.json`이다. 다른 마커 구성은 그룹 저장을 적용·덮어쓰지 않는다.
 
-**Advanced settings…**는 별도 창(560×760)을 연다. 다시 누르면 기존 창이 앞으로 온다. X로 숨긴 뒤 다시 열면 같은 위치·탭이며, 기본 창을 닫거나 PIE를 끝내면 둘 다 닫힌다. 에디터 `CXMR Settings` 버튼도 이 창을 연다. `CXMR Control` 버튼과 콘솔 `CXMR.Tuning`은 기본 창을 연다.
+**Advanced settings…**는 별도 창(560×760)을 연다. 다시 누르면 기존 창이 앞으로 온다. X로 숨긴 뒤 다시 열면 같은 위치·탭이며, 기본 창을 닫거나 PIE를 끝내면 둘 다 닫힌다. 에디터 `MR Settings` 버튼도 이 창을 연다. `MR Control` 버튼과 콘솔 `MR.Tuning`은 기본 창을 연다.
 
 | 고급 탭 | 내용 |
 |---|---|
@@ -504,7 +506,7 @@ Eye Point는 **차량 로컬 좌표**다(차와 함께 움직인다).
 
 아래 변경 수, 탭의 `●`, 행의 `Changed · default …`는 **고급 창에 행이 있는 설정 중 Default와 다른 값**이다. 저장 여부와 무관하다. H 키로 켠 손 표시나 세션용 Dynamic도 센다. 탭의 `Reset … to defaults`는 그 탭 설정만 되돌린다. Snap으로 저장하는 손 보정 결과는 창에 행이 없으므로 세지도 초기화하지도 않는다.
 
-영속화 대상은 조작을 마칠 때 `Saved/CXMR/Tuning.json`에 저장한다. 깊이 테스트·실세계 깊이 추정은 저장된다. 마커 추적·Dynamic·오버레이·배경은 세션 설정이다. `Calibration → Delete saved alignment for <group>`은 **Delete → Click again to delete**를 5초 안에 눌러야 삭제된다. 손 보정은 `Diagnostics → Snap hand to marker`를 다시 실행한다.
+영속화 대상은 조작을 마칠 때 `Saved/MRBase/Tuning.json`에 저장한다. 깊이 테스트·실세계 깊이 추정은 저장된다. 마커 추적·Dynamic·오버레이·배경은 세션 설정이다. `Calibration → Delete saved alignment for <group>`은 **Delete → Click again to delete**를 5초 안에 눌러야 삭제된다. 손 보정은 `Diagnostics → Snap hand to marker`를 다시 실행한다.
 
 헤드셋·패키지 검증은 별도다. 이 PC의 합성 Slate 미리보기는 실제 패스스루·마커·손 추적 검증이 아니다. 게임 단축키는 게임 화면에 포커스를 둔다. 기본 창에 포커스가 있어도 Enter는 저장 요청이다.
 
@@ -538,16 +540,16 @@ VehicleRoot는 VehicleAnchor + Placement + Loader를 중심으로 쓴다. Vehicl
 
 ```cpp
 // BeginPlay
-FCXMRTunable T;
+FMRTunable T;
 T.Id = "Hands.RadiusScale";            // Tuning.json 키 — 바꾸면 저장값을 잃는다
 T.Category = INVTEXT("Virtual hands");
 T.Label = INVTEXT("Finger thickness");
-T.Kind = ECXMRTunableKind::Float;      // Bool / Float / Choice / Stepper / Action / Readout
+T.Kind = EMRTunableKind::Float;      // Bool / Float / Choice / Stepper / Action / Readout
 T.Min = 0.5f; T.Max = 2.0f; T.Delta = 0.05f; T.Default = 1.0f; T.bPersist = true;
 T.Get = [this] { return RadiusScale; };
 T.Set = [this](float V) { RadiusScale = V; };
 T.Owner = this;
-GetWorld()->GetGameInstance()->GetSubsystem<UCXMRTuningSubsystem>()->Register(MoveTemp(T));
+GetWorld()->GetGameInstance()->GetSubsystem<UMRTuningSubsystem>()->Register(MoveTemp(T));
 
 // EndPlay
 Tuning->UnregisterOwner(this);
@@ -557,14 +559,14 @@ BP·Python에서는 `Set Tunable Value` / `Get Tunable Value` / `Invoke Tunable`
 
 ### Varjo 예제에서 가져온 기능 (2026-09-15)
 
-Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 CXMR에 없던 것들이다. 코드는 전부 CXMR 플러그인에 있고,
-애셋은 `/CXMR/`에만 있다(`/Game/` 참조 없음). **헤드셋 실측 전이다** — PIE에는 헤드셋이 없어 실제 foveation·손 추적·
+Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 MRBase에 없던 것들이다. 코드는 전부 MRBase 플러그인에 있고,
+애셋은 `/MRBase/`에만 있다(`/Game/` 참조 없음). **헤드셋 실측 전이다** — PIE에는 헤드셋이 없어 실제 foveation·손 추적·
 모니터 스펙테이터 화면 자체는 확인하지 못했다. 확인 순서는 `Headset-Test-Checklist.md` §8·§11·§14.
 
 | 기능 | 켜는 법 | 보여 주는 것 |
 |---|---|---|
 | **View Offset 부드러운 전환** | `K`, 컨트롤 창 `Render from` | 눈 ↔ 카메라 위치를 0.5초에 걸쳐 옮긴다. 한 번에 바꾸면 가상 장면 전체가 툭 튄다 |
-| **마커 라벨** | 고급 창 Diagnostics → `Marker axes and labels`, 또는 `CXMR.DebugMarkers 1` | 마커마다 `ID 12  Stationary` 글자(놓치면 빨강 `LOST`)와 반투명 판. 레벨 안 물체라 **헤드셋에서도** 마커 위에 보인다 |
+| **마커 라벨** | 고급 창 Diagnostics → `Marker axes and labels`, 또는 `MR.DebugMarkers 1` | 마커마다 `ID 12  Stationary` 글자(놓치면 빨강 `LOST`)와 반투명 판. 레벨 안 물체라 **헤드셋에서도** 마커 위에 보인다 |
 | **모니터 화면** | 고급 창 Diagnostics의 Monitor | 헤드셋 미러 대신 ① 착용자 시점을 흔들림 줄이고 수평 유지 ② 차 주위를 천천히 도는 화면 |
 
 **View Offset 전환** — `K`와 컨트롤 창 버튼은 전환, 튜닝 창 `View offset` 숫자는 즉시 바뀐다. 전환 시간은 튜닝 창
@@ -573,11 +575,11 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 CXMR에 없던
 
 **마커 라벨** — 모드는 플러그인이 **지금** 그 마커에 걸고 있는 값이다. 캘리브레이션 마커는 처음 보일 때 마커 프로파일
 항목의 `Tracking Mode`가 걸리므로, 라벨이 그 값과 다르면 설정이 안 먹은 것이다. 헤드셋이 보고한 적 없는 마커는 `mode ?`로 나온다.
-(움직이는 실물에 메시를 겹칠 때는 §3-2의 **CXMR Marker Follower**를 쓴다. 프로필의 DynamicObject 역할만 지정해서는 메시가 따라가지 않는다.)
+(움직이는 실물에 메시를 겹칠 때는 §3-2의 **MR Marker Follower**를 쓴다. 프로필의 DynamicObject 역할만 지정해서는 메시가 따라가지 않는다.)
 예전 화면 글자(`DrawDebugString`)는 라벨로 바꿨다.
 
 **모니터 화면** — 두 번째 카메라가 장면을 한 번 더 그리므로(성능 비용) 기본은 꺼짐(`Headset mirror`)이다. 고른 값은 PC별로
-저장된다. 해상도는 `BP_CXMRPawn → Spectator → Resolution`(기본 1920×1080).
+저장된다. 해상도는 `BP_MRPawn → Spectator → Resolution`(기본 1920×1080).
 ⚠️ **MR에서는 이 화면에 실제 방이 나오지 않는다.** 패스스루 영상은 헤드셋 런타임 안에서 합성되어 엔진에 오지 않는다.
 헤드셋이 없으면(PIE) 띄울 스펙테이터 화면이 없어 텍스처에만 그린다(튜닝 창 `Monitor picture`가 알려 준다).
 
@@ -591,11 +593,11 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 CXMR에 없던
 2. **마커 프로파일** 생성 → 실물 마커 ID와 실측 오프셋 입력 (§3)
 3. **차량 프로파일** 생성 → 차량 BP, 마커 프로파일 (§4)
 4. 여러 대면 **카탈로그** 생성
-5. `ACXMRVehicleRoot`의 **BP 서브클래스**를 만들어 레벨에 배치 → `Loader`에 프로파일·카탈로그 지정
+5. `AMRVehicleRoot`의 **BP 서브클래스**를 만들어 레벨에 배치 → `Loader`에 프로파일·카탈로그 지정
 6. 레벨의 배경 오브젝트에 **VROnly** 부착 (§5)
 7. 실물을 가릴 자리에 **Mask Mesh** 배치 (§5)
 
-**`/CXMR/` 안은 건드리지 않는다.** 거기를 고치면 모든 프로그램에 영향이 간다.
+**`/MRBase/` 안은 건드리지 않는다.** 거기를 고치면 모든 프로그램에 영향이 간다.
 
 ---
 
@@ -610,26 +612,26 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 CXMR에 없던
 | 마커를 인식해도 차가 안 움직인다 | 마커 ID가 프로파일에 없다 / Role이 `Calibration`이 아니다 / 이미 freeze됐다(`R`로 재캘리브) |
 | **로그에 `contains id 0` 경고** | 프로파일이 ID 0으로 authoring돼 있다. 0은 Varjo가 무효값으로 거부한다 — 실물에 인쇄된 번호를 넣는다 (§3) |
 | 착좌 순환이 반응 없다 | Settings의 Authored eye position `[-][+]`을 쓰거나 `Cycle Manikin Action`에 IA를 지정한다. 차량 프로파일에 ergonomics 애셋이 있어야 한다 (§6) |
-| `Align with reference points`가 안 보인다 | 불러온 차량 Blueprint에 CXMR Align Point가 없다 (§3-3) |
+| `Align with reference points`가 안 보인다 | 불러온 차량 Blueprint에 MR Align Point가 없다 (§3-3) |
 | `Measure`를 눌러도 값이 안 나온다 | 창 아래 줄에 이유가 나온다. 마커 번호 미설정, 다른 용도와 겹치는 번호, 추적 꺼짐, 마커가 안 보임 (§3-3) |
 | 차가 마커에서 어긋난 곳에 놓인다 | `Local Offset`이 틀렸다 (§3) |
 | MR을 켜도 실제 세계가 안 보인다 | 배경 오브젝트에 VROnly가 없다 → `B`로 확인 |
-| 패널의 Mixed Reality가 안 켜진다 | CVar를 못 찾은 것. 로그에 `LogCXMR: Warning: Mixed reality toggle ignored` |
+| 패널의 Mixed Reality가 안 켜진다 | CVar를 못 찾은 것. 로그에 `LogMRBase: Warning: Mixed reality toggle ignored` |
 | 손이 허공에 얼어붙어 있다 | 그럴 수 없다 — 추적이 끊기면 그리지 않는다. 보인다면 실제로 추적 중이다 |
-| `H`를 눌러도 손이 안 나온다 | 로그 `LogCXMRHands: Hand tracker present: NO`면 `OpenXRHandTracking` 플러그인. `present: yes`인데 `hand data received: left no, right no`이고 5초 뒤 `No hand data from the OpenXR runtime` 경고가 뜨면 **앱이 아니라 런타임이 손을 한 번도 보내지 않은 것**이다 → Varjo Base > Settings > System > Experimental > Hand tracking(Varjo / Ultraleap, Ultraleap이면 추적 서비스도)을 확인하고 플레이를 다시 시작한다 |
+| `H`를 눌러도 손이 안 나온다 | 로그 `LogMRHands: Hand tracker present: NO`면 `OpenXRHandTracking` 플러그인. `present: yes`인데 `hand data received: left no, right no`이고 5초 뒤 `No hand data from the OpenXR runtime` 경고가 뜨면 **앱이 아니라 런타임이 손을 한 번도 보내지 않은 것**이다 → Varjo Base > Settings > System > Experimental > Hand tracking(Varjo / Ultraleap, Ultraleap이면 추적 서비스도)을 확인하고 플레이를 다시 시작한다 |
 | 캘리브 후 다른 마커가 안 잡힌다 | `Stop Marker Tracking When Calibrated`가 켜져 있다 → 끈다 |
 | **넘버패드를 눌러도 차가 안 움직인다** | ① **NumLock 확인** ② 로그에 `Marker offset adjusted`가 찍히는지 본다. 안 찍히면 입력이 도달하지 않은 것이고, 찍히는데 안 움직이면 배치 계산 쪽이다 |
-| 재시작하면 캘리브레이션이 사라진다 | `Saved/CXMR/MarkerCalib_*.json`이 있는지 확인. 없으면 저장이 안 된 것 — `CXMR.SaveCalibration`을 치면 경로가 로그에 찍힌다 (§3-1) |
+| 재시작하면 캘리브레이션이 사라진다 | `Saved/MRBase/MarkerCalib_*.json`이 있는지 확인. 없으면 저장이 안 된 것 — `MR.SaveCalibration`을 치면 경로가 로그에 찍힌다 (§3-1) |
 | Learn이 아무것도 안 한다 | 마커가 하나도 안 잡혔다 — 마커 추적이 켜졌는지, 튜닝 창 `Calibration markers`의 `in view` 수를 본다. 로그에 이유가 찍힌다 |
 | 문을 열었더니 차가 튄다 | 문에 마커가 붙어 있다. 움직이는 부품에는 붙이면 안 된다 (§3-1) |
 | 모니터 화면에 실제 방이 안 나온다 | 정상 — 관전 카메라에는 패스스루가 없다. Monitor를 `Headset mirror`로 |
-| **플레이를 누르자마자 에디터가 꺼진다** — 콜스택 `VarjoOpenXR` → `UVarjoOpenXRFunctionLibrary::SetViewOffset` → `CXMRTuningWindowComponent` | 09-15 수정 전 빌드의 버그다. 튜닝 창이 저장된 View offset을 헤드셋 세션이 뜨기 전에 보냈고, Varjo 런타임이 빈 세션을 읽다 죽었다. 최신을 받아 빌드한다. 빌드 전까지는 `Saved/CXMR/Tuning.json`에서 `"MR.ViewOffset"` 줄을 지운다. 지금은 세션이 뜬 뒤에 적용되고 로그에 `View offset ... will be applied once the headset session is running`이 찍힌다 |
+| **플레이를 누르자마자 에디터가 꺼진다** — 콜스택 `VarjoOpenXR` → `UVarjoOpenXRFunctionLibrary::SetViewOffset` → `MRTuningWindowComponent` | 09-15 수정 전 빌드의 버그다. 튜닝 창이 저장된 View offset을 헤드셋 세션이 뜨기 전에 보냈고, Varjo 런타임이 빈 세션을 읽다 죽었다. 최신을 받아 빌드한다. 빌드 전까지는 `Saved/MRBase/Tuning.json`에서 `"MR.ViewOffset"` 줄을 지운다. 지금은 세션이 뜬 뒤에 적용되고 로그에 `View offset ... will be applied once the headset session is running`이 찍힌다 |
 
-**로그 카테고리**: `LogCXMR`(서브시스템) `LogCXMRHands`(손) `LogCXMRDebug`(마커)
-`LogCXMRErgo`(착좌) `LogCXMRPawn`(패널) `LogCXMRPlacement`(배치·캘리브) `LogCXMRPoints`(기준점 측정) `LogCXMRMask`(마스킹)
-`LogCXMRVehicle`(차량 로더) `LogCXMRInput`(입력) `LogCXMRSpectator`(모니터 화면)
+**로그 카테고리**: `LogMRBase`(서브시스템) `LogMRHands`(손) `LogMRDebug`(마커)
+`LogMRErgo`(착좌) `LogMRPawn`(패널) `LogMRPlacement`(배치·캘리브) `LogMRPoints`(기준점 측정) `LogMRMask`(마스킹)
+`LogMRVehicle`(차량 로더) `LogMRInput`(입력) `LogMRSpectator`(모니터 화면)
 
-**마커 계측기**: 콘솔에 `CXMR.DebugMarkers 1`, 또는 고급 창 Diagnostics → `Marker axes and labels` — 플러그인이 보고하는 마커 pose를 **가공 없이** 그린다.
+**마커 계측기**: 콘솔에 `MR.DebugMarkers 1`, 또는 고급 창 Diagnostics → `Marker axes and labels` — 플러그인이 보고하는 마커 pose를 **가공 없이** 그린다.
 캘리브가 이상할 때 "마커를 못 보는 것"인지 "오프셋이 틀린 것"인지 가른다.
 
 ---

@@ -1,4 +1,4 @@
-# Varjo XR-4 MR 기능 검증 레퍼런스 (CXMR 템플릿 기준)
+# Varjo XR-4 MR 기능 검증 레퍼런스 (MRBase 템플릿 기준)
 
 > 지금 쓰는 버전: **VarjoOpenXR 1.2.8 / UE 5.8.4** (2026-12-30 교체, §0.1. 헤드셋 `not-tested`)
 >
@@ -68,7 +68,7 @@
 3. **Post Process Volume** 추가 → **Infinite Extent (Unbound)** 켜기
 4. 머티리얼 **PP_MR** 생성 → **Material Domain = Post Process**, **Output Alpha 켜기** → PPV의 `Rendering Features > Post Process Materials > Array`에 Asset reference로 추가
 
-### Camera Render Position (`SetViewOffset`) — ⚠️ CXMR 설계 충돌
+### Camera Render Position (`SetViewOffset`) — ⚠️ MRBase 설계 충돌
 물리 카메라가 눈보다 **앞에** 있어 가까운 물체가 실제보다 크게 보인다. VST 켜지면 기본적으로 VR 카메라를 물리 카메라 위치에 놓는다.
 
 | 값 | 의미 | 권장 용도 |
@@ -92,7 +92,7 @@
 
 **버그가 아니라 설계다.** range를 0–0.75m로 두면 **0.75m 너머는 실세계가 통째로 사라지고 VR이 덮는다.** → "구멍 현상 대응으로 range를 좁힌다"는 **방향이 반대** — 좁힐수록 구멍이 커진다.
 
-**CXMR 함의**: 차량 실내에서 "0.5m 스티어링 휠"과 "3m 실내 벽"을 동시에 보이게 하는 것은 **depth test로 불가능**. → 휠은 **masking(§4-1)으로 가야 한다.**
+**MRBase 함의**: 차량 실내에서 "0.5m 스티어링 휠"과 "3m 실내 벽"을 동시에 보이게 하는 것은 **depth test로 불가능**. → 휠은 **masking(§4-1)으로 가야 한다.**
 
 ### 🔴 depth buffer 제출이 전제
 > `XR_VARJO_environment_depth_estimation` — *"The application must **submit a depth buffer**"* when using this extension.
@@ -220,7 +220,7 @@
 - 소스: 이벤트 수신 시 `markerUpdate.isPredicted`로 모드가 자동 반영됨(`VarjoMarkersPlugin.cpp:83`)
 
 ### 5-4. Timeout
-시야에서 사라진 뒤 Lost로 간주되기까지의 초. **기본 0** (BP DisplayName이 "Set Marker Timeout (Default is ZERO)"). *"recommended to set a longer timeout"*. **Varjo 레퍼런스 BP의 `MarkerTimeout` public float 기본값 = 3초** ← CXMR의 "timeout 3초"는 여기서 온 값.
+시야에서 사라진 뒤 Lost로 간주되기까지의 초. **기본 0** (BP DisplayName이 "Set Marker Timeout (Default is ZERO)"). *"recommended to set a longer timeout"*. **Varjo 레퍼런스 BP의 `MarkerTimeout` public float 기본값 = 3초** ← MRBase의 "timeout 3초"는 여기서 온 값.
 
 ### 5-5. 물리 스펙 — **정렬 정확도의 상한** ⚠️
 | 크기 | 최대 추적거리 | 실용(=최대의 절반 권장) |
@@ -245,19 +245,19 @@
 - 큰 오브젝트/여러 각도에선 **마커 여러 개가 정확도 향상**
 
 ### 5-6. 미해결
-- **마커 ID 전체 범위 / object vs environment 대역 규칙**: Varjo 문서에 없음. 플러그인도 markerId만 다루고 구분 로직 없음. → **CXMR이 직접 정의해야 함**
+- **마커 ID 전체 범위 / object vs environment 대역 규칙**: Varjo 문서에 없음. 플러그인도 markerId만 다루고 구분 로직 없음. → **MRBase가 직접 정의해야 함**
 - **동시 추적 가능 개수**: 문서에 없음. 플러그인은 TMap이라 무제한. → **실측 필요**
 
 ---
 
 ## 6. Tracking / Anchors / Origin
 
-- **재앵커링/recenter API가 플러그인에 없음.** `SetViewOffset`은 눈↔카메라 렌더 오프셋이지 월드 정렬이 아님. → **재정렬은 앱(CXMR) 책임**
+- **재앵커링/recenter API가 플러그인에 없음.** `SetViewOffset`은 눈↔카메라 렌더 오프셋이지 월드 정렬이 아님. → **재정렬은 앱(MRBase) 책임**
 - **Inside-out 원점은 "environment setup" 때 정의됨**
 - **Origin Override (Varjo Base)**: *"setting the origin to wherever the headset is at the moment"* — API는 아니지만 존재하는 재앵커링 수단
 - **Spatial Anchors: Unreal OpenXR = No** (매트릭스). 각주 8) *"Spatial persistance of anchors coming in Varjo Base 4.16"*
 - **앵커 종류와 권장** (`anchors-and-masking`):
-  - **Varjo Markers** — *"our primary suggestion for locking in masks that do not need to move around and **the user is seated**"* ← CXMR 그 자체
+  - **Varjo Markers** — *"our primary suggestion for locking in masks that do not need to move around and **the user is seated**"* ← MRBase 그 자체
   - **SteamVR Trackers** — 빠른 움직임/서서 걸어다닐 때 권장. ⚠️ **XR-4 HS-10은 base station이 없어 사용 불가** → 서서 하는 시나리오는 대안 없음. **착석 평가로 못 박는 하드웨어적 이유**
   - **Controllers** — *"Using controllers as anchors is not recommended"*
   - **World Origin** — 명시적 앵커 없을 때 기본
@@ -335,7 +335,7 @@ Varjo `unreal5-recommended-settings` 원문 구조:
 > - *"**Reflections and QuadView have issues** in Deferred rendering, and **Lighting will be very unpredictable in QuadView**."*
 > - *"As Epic Games does not officially recommend to use this method for VR, even though it is possible"*
 
-### CXMR 확정
+### MRBase 확정
 **Forward Shading 유지 / Nanite off / Foveated(QuadView) on / Instanced Stereo·Manual Exposure·TSR 유지**
 
 - **정확한 인과: Forward 선택 → Nanite 자동 불가**(Nanite는 Deferred 전용). QuadView 호환성은 **무관한 변수** — "QuadView 포기하면 Nanite 되나?"는 잘못된 질문. 재논의 금지.
@@ -493,7 +493,7 @@ matte white 선호 / 거울·유리·광택 회피 / **검고 어두운 재질 �
 
 | # | 항목 | 방법 |
 |---|---|---|
-| 1 | **마커 ID 체계** (calibration/dynamic/예약 대역) | Varjo 표준 없음 → **CXMR이 직접 정의. 최우선** |
+| 1 | **마커 ID 체계** (calibration/dynamic/예약 대역) | Varjo 표준 없음 → **MRBase가 직접 정의. 최우선** |
 | 2 | 동시 추적 가능 마커 개수 | 실측 |
 | 3 | `IsEnvironmentDepthEstimationSupported` 실제 반환값 | 헤드셋에서 BP 호출 |
 | 4 | 반사 환경에서 depth occlusion 품질 | estimation ON + range 조절하며 A/B |
@@ -521,7 +521,7 @@ matte white 선호 / 거울·유리·광택 회피 / **검고 어두운 재질 �
 | | Programmatic control for IPD adjustment |
 | | Varjo CLI / Varjo Base configuration file |
 
-### CXMR 영향 — **핵심 경로는 전부 Standard. 안전.**
+### MRBase 영향 — **핵심 경로는 전부 Standard. 안전.**
 - **마커 캘리브레이션 = Standard** ✅ (주 calibration 수단)
 - **depth occlusion = Standard** ✅
 - **스티어링 휠 masking = UE Custom Depth(앱 사이드)** → "Masking in Varjo Base"(Pro)와 **무관** ✅
@@ -534,7 +534,7 @@ Settings > Mixed reality > Mixed reality effects > Occlusion. 기본 꺼짐.
 - **All content in range** (거리 슬라이더) / **Hands** / **People (Beta)**
 - **Depth awareness**: 앱이 공간 레이아웃 데이터를 주면 실물이 가상과의 전후 관계로 표시됨. **주지 않으면 실물이 항상 보이게 됨**(위치 무관) → §3의 depth buffer 제출 요구와 연결
 - **2026-10-15 실측(사용자, XR-4 base station 판 + Varjo Base Pro 4.16 + SteamVR).** 앱의 깊이 테스트·실세계 깊이 추정을 켠 채 Base Occlusion을 켜면 화면이 이상했다. 둘이 같은 일을 겹쳐 한다. Base Occlusion만 써도 Apple Vision Pro만큼 깔끔하지는 않았다.
-  → **CXMR은 앱 깊이 테스트를 기본으로 끈다**(`Docs/Specs/depth-default-off.md`). 손 가림은 Base Occlusion으로 한다.
+  → **MRBase는 앱 깊이 테스트를 기본으로 끈다**(`Docs/Specs/depth-default-off.md`). 손 가림은 Base Occlusion으로 한다.
 
 ### Varjo Base 나이트 모드 (Pro) — 2026-10-15 실측
 패스스루 영상의 밝기(intensity)를 낮춰 밤처럼 보이게 한다. 사용자가 **야간 차량 평가**(실내 조명·계기판·외부 조명을 밤 조건에서 보기)에 쓸 만하다고 봤다. 앱 API가 아니라 Varjo Base 설정이다. 아직 명세 없음.
@@ -615,7 +615,7 @@ r.Substrate=True                      ; ⚠️ 새 재질 저작 체계. 예제 
 
 ## 18. 예제 BP 실측 — 실제 그래프 배선 (스크린샷, 2026-07-18)
 
-> 출처: `Downloads/VarjoOpenXRGame` 예제 프로젝트 BP 스크린샷. **문서보다 신뢰도 높음**(신뢰 위계 1.5). CXMR은 이 배선을 거의 그대로 이관 가능.
+> 출처: `Downloads/VarjoOpenXRGame` 예제 프로젝트 BP 스크린샷. **문서보다 신뢰도 높음**(신뢰 위계 1.5). MRBase는 이 배선을 거의 그대로 이관 가능.
 
 ### 공통 토글 패턴 (모든 BP_*Controls)
 `Enhanced Input Action` → `Is X Enabled`(현재 상태) → **NOT** → `Set X`. 상태를 별도 bool로 안 들고 **런타임 상태를 되읽어 반전**. (일관되게 이 패턴. MR만 `Triggered`, 나머지는 `Completed` 트리거 사용 — 사소한 불일치)
@@ -631,7 +631,7 @@ r.Substrate=True                      ; ⚠️ 새 재질 저작 체계. 예제 
 ### PP_MR 머티리얼 (실제 로직 — 문서가 "이미지 보고 재현"이라 넘겼던 것)
 `SceneTexture:CustomDepth` Mask(R) vs `SceneTexture:SceneDepth` Mask(R) → **Subtract → Ceil → Min(1.0) → If** 비교 → MPC `MRMask`(1−x)로 게이트 → **Premultiplied alpha**(Multiply) → **Emissive Color + Opacity** 출력. Material Domain=Post Process, Blend=Opaque. **로직 = `CustomDepth < SceneDepth`면 마스크(구멍)**. §4-1과 일치.
 
-### BP_MarkerControls — ⚠️ **CXMR 캘리브레이션 설계와 정확히 일치**
+### BP_MarkerControls — ⚠️ **MRBase 캘리브레이션 설계와 정확히 일치**
 변수: **MarkerList**(int→BP_Marker map), **MarkerTimeout**(float, 기본 **3**), DynamicEvenMarkersEnabled(bool), **TargetVehicle**(Actor), **MarkerOffsets**(int→Transform map), **bCalibrated**(bool). 컴포넌트: `VarjoMarkersEvent`.
 - **`New Varjo Marker Detected`** = **단일 진입점**(Sequence Then0~3):
   1. `Set Even Marker Dynamic`(id)
@@ -642,9 +642,9 @@ r.Substrate=True                      ; ⚠️ 새 재질 저작 체계. 예제 
     - ⚠️ **필립님이 "임시/불안정" 명시** — 단일 마커라 각도 노이즈가 차량 전체로 증폭됨(§14-9). 멀티마커로 업그레이드 검토 중. Recalibrate 함수도 별도 존재(스샷 외).
 - **`Varjo Marker Moved`**: FIND → `Set Hidden(false)` + `Set World Location And Rotation`(Position, Rotation). marker viz만 갱신.
 - **`Varjo Marker Lost`**: FIND → `Set Hidden(true)`. **파괴 아닌 숨김**. 소스+문서와 일치.
-- **SetEvenMarkerDynamic**(데모 기능): `id % 2` 판정 → DynamicEvenMarkersEnabled AND 짝수면 `Set Marker Tracking Mode` Dynamic. → **CXMR엔 불필요**하지만, "ID 기반으로 모드 분기"라는 패턴 자체는 마커 ID 체계(§14-1)에 참고.
+- **SetEvenMarkerDynamic**(데모 기능): `id % 2` 판정 → DynamicEvenMarkersEnabled AND 짝수면 `Set Marker Tracking Mode` Dynamic. → **MRBase엔 불필요**하지만, "ID 기반으로 모드 분기"라는 패턴 자체는 마커 ID 체계(§14-1)에 참고.
 
-→ **결론**: 기존 CXMR 설계(BP_MarkerControls / MarkerOffsets / bCalibrated / TargetVehicle)는 필립님이 예제 위에 얹은 것. 캘리브레이션 로직(단일 마커 one-shot freeze)은 확정 파악됨. **멀티마커 업그레이드가 다음 설계 과제**(§14-9).
+→ **결론**: 기존 MRBase 설계(BP_MarkerControls / MarkerOffsets / bCalibrated / TargetVehicle)는 필립님이 예제 위에 얹은 것. 캘리브레이션 로직(단일 마커 one-shot freeze)은 확정 파악됨. **멀티마커 업그레이드가 다음 설계 과제**(§14-9).
 
 ### VRPawn (기본 pawn)
 - 컴포넌트: Camera>HMD, MotionControllerLeft>HandLeft>XRDeviceVisualizationLeft, MotionControllerLeftAim>WidgetInteractionLeft, MotionControllerRight.
@@ -652,7 +652,7 @@ r.Substrate=True                      ; ⚠️ 새 재질 저작 체계. 예제 
 - BeginPlay: `Is HMD Enabled` → `Set Tracking Origin(**Stage**)` → `Execute Console Command vr.PixelDensity 1.0` → **IMC 3개 등록**: `IMC_Default`(우선순위 0) → `IMC_Hands`(0) → `IMC_Varjo`(0).
   - ⚠️ BP_HandInteractionPawn은 origin=**Local Floor**, VRPawn은 **Stage** — 스왑 시 origin이 바뀔 수 있음. 주의.
   - ⚠️ **입력 우선순위 gotcha** (예제 주석): *"Setting ActionSet (OpenXR term) priority at Runtime is currently work-in-progress... setting priority in the Player Mappable Input config works as intended."* → **`Add Mapping Context`의 Priority 인자는 런타임에 안 먹을 수 있음.** 우선순위가 필요하면 Player Mappable Input config로 설정할 것.
-- **함의**: 기능 토글(IMC_Varjo)은 VRPawn이 등록. Pawn을 BP_HandInteractionPawn으로 스왑해도, BP_*Controls 액터들은 **각자 Enable Input**으로 IA_Varjo를 받으므로 pawn과 무관하게 동작. → 이게 예제가 기능을 **레벨의 개별 액터**로 둔 이유. (CXMR A안 = 매니저 1개 + 컴포넌트. 접근은 다르나 "pawn 밖에서 입력 처리"라는 전제는 동일하게 성립.)
+- **함의**: 기능 토글(IMC_Varjo)은 VRPawn이 등록. Pawn을 BP_HandInteractionPawn으로 스왑해도, BP_*Controls 액터들은 **각자 Enable Input**으로 IA_Varjo를 받으므로 pawn과 무관하게 동작. → 이게 예제가 기능을 **레벨의 개별 액터**로 둔 이유. (MRBase A안 = 매니저 1개 + 컴포넌트. 접근은 다르나 "pawn 밖에서 입력 처리"라는 전제는 동일하게 성립.)
 
 ### BP_Marker (viz 액터)
 컴포넌트: Cube + IDText + TrackingModeText + X/Y/Z axis. 변수 ID(int). `UpdateMarkerTexts`: ID→text, `Get Marker Tracking Mode` → Switch(Stationary/Dynamic) → TrackingModeText. 디버그 viz용.
@@ -660,7 +660,7 @@ r.Substrate=True                      ; ⚠️ 새 재질 저작 체계. 예제 
 ### Pawn 스왑 아키텍처 (hand tracking과 결합)
 - **VRMultiPawnGameMode**: `SpawnAndPossess`(현재 Pawn transform 저장 → Destroy → 새 Pawn Spawn → Possess). `SetHandPawn`(→BP_HandInteractionPawn) / `SetDefaultPawn`(→VRPawn).
 - **BP_HandControls**: `IA_Varjo_HandVisualizationToggle` → SET IsEnabled(NOT) on BP_TrackedHands → Branch → `EnableHandInteractionPawn`(Get Game Mode→Cast VRMultiPawnGameMode→`Set Hand Pawn`) / `DisableHandInteractionPawn`(→`Set Default Pawn`).
-- ⚠️ **즉 "손 시각화 토글"이 곧 Pawn 통째 교체**다. VRPawn ↔ BP_HandInteractionPawn. → CXMR §8의 "provider만 교체" 설계와 **접근이 다름**. Varjo 공식 방식은 **Pawn 스왑**. built-in↔Ultraleap 전환도 이 층에서 결정.
+- ⚠️ **즉 "손 시각화 토글"이 곧 Pawn 통째 교체**다. VRPawn ↔ BP_HandInteractionPawn. → MRBase §8의 "provider만 교체" 설계와 **접근이 다름**. Varjo 공식 방식은 **Pawn 스왑**. built-in↔Ultraleap 전환도 이 층에서 결정.
 
 ### BP_HandInteractionPawn (컨트롤러/손 인터랙션)
 - 컴포넌트: Camera + 좌우 각각 MotionController **Aim/Grip/Palm/Pinch/Poke** + 하위 포인트(HitPoint/Grip/Palm/Pinch/Poke).
@@ -674,7 +674,7 @@ r.Substrate=True                      ; ⚠️ 새 재질 저작 체계. 예제 
 - **IGrabbable**(BP Interface): `Grab` / `Release` / `Attach Success`.
 - **BP_FloatingObject**(kinematic): Grab→`Attach Component To Component`(Keep World) / Release→`Detach`(Keep World). 물리 없음.
 - **BP_PhysicsObject**(물리): Grab→`Set Simulate Physics(false)`→Attach / Release→Detach→`Set Simulate Physics(true)`.
-- → CXMR에서 **물리 스티어링 휠·핸들 잡기**를 구현한다면 이 인터페이스 패턴이 출발점. 단 §기술결정: 가상 휠 잡기는 구현 안 함(물리 휠 + masking)이므로 우선순위 낮음.
+- → MRBase에서 **물리 스티어링 휠·핸들 잡기**를 구현한다면 이 인터페이스 패턴이 출발점. 단 §기술결정: 가상 휠 잡기는 구현 안 함(물리 휠 + masking)이므로 우선순위 낮음.
 
 ### 입력 자산 구조 (IMC 2개)
 - **IMC_Varjo**: 기능 토글 14종(MR/Background/Mask/ViewOffset/DepthTest/Range/Gaze/Hand/Marker/Dynamic/Foveated viz 등).
