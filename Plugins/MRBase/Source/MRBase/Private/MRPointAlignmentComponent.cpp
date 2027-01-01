@@ -203,18 +203,25 @@ void UMRPointAlignmentComponent::FinishMeasure()
 		Report(FString::Printf(TEXT("Not measured. Readings of %s varied by %.1f cm. Hold the marker still and try again."), *Point->GetDisplayLabel(), Spread));
 		return;
 	}
-	Readings.Add(Point, Mean);
+	Readings.Add(Point, { Mean, static_cast<float>(Spread) });
 	FVector Error;
 	GetPointError(Point.Get(), Error);
 	Report(FString::Printf(TEXT("Measured %s. Readings varied by %.2f cm."), *Point->GetDisplayLabel(), Spread));
 	UE_LOG(LogMRPoints, Log, TEXT("%s world=(%.2f,%.2f,%.2f) cm error forward=%.2f right=%.2f up=%.2f cm"),
 		*Point->GetDisplayLabel(), Mean.X, Mean.Y, Mean.Z, Error.X, Error.Y, Error.Z);
+	OnPointMeasured.Broadcast(*Point);
+}
+
+float UMRPointAlignmentComponent::GetPointSpread(const UMRAlignPointComponent* Point) const
+{
+	const FReading* Reading = IsValid(Point) ? Readings.Find(Point) : nullptr;
+	return Reading ? Reading->Spread : -1.f;
 }
 
 bool UMRPointAlignmentComponent::GetPointError(const UMRAlignPointComponent* Point, FVector& Error) const
 {
 	Error = FVector::ZeroVector;
-	const FVector* Measured = IsValid(Point) ? Readings.Find(Point) : nullptr;
+	const FReading* Measured = IsValid(Point) ? Readings.Find(Point) : nullptr;
 	if (!Measured) { return false; }
 	const AActor* Vehicle = Point->GetOwner();
 	// 자식 액터에 붙은 점도 차량 앞 방향으로 표시함.
@@ -222,7 +229,7 @@ bool UMRPointAlignmentComponent::GetPointError(const UMRAlignPointComponent* Poi
 	{
 		if (IsValid(Loader->GetSpawnedVehicle())) { Vehicle = Loader->GetSpawnedVehicle(); }
 	}
-	Error = Vehicle->GetActorQuat().UnrotateVector(*Measured - Point->GetComponentLocation());
+	Error = Vehicle->GetActorQuat().UnrotateVector(Measured->Position - Point->GetComponentLocation());
 	return true;
 }
 
@@ -254,7 +261,7 @@ bool UMRPointAlignmentComponent::AlignVehicle()
 		if (Point->bCheckOnly) { continue; }
 		Points.Add(Point);
 		Local.Add(Root->GetActorTransform().InverseTransformPosition(Point->GetComponentLocation()));
-		Measured.Add(Readings.FindChecked(Point));
+		Measured.Add(Readings.FindChecked(Point).Position);
 	}
 	FTransform Fit;
 	float Rms = 0.f;
@@ -278,6 +285,7 @@ bool UMRPointAlignmentComponent::AlignVehicle()
 	}
 	Placement->MoveVehicleTo(Fit);
 	Report(TEXT("Car aligned. ") + Largest + TEXT(" Save alignment to keep it."));
+	OnVehicleAligned.Broadcast();
 	return true;
 }
 
@@ -294,19 +302,23 @@ UMRPointAlignmentComponent::FTrackingOrigin UMRPointAlignmentComponent::CurrentO
 	return { Pawn ? Pawn->GetActorTransform() : FTransform::Identity, Subsystem ? Subsystem->GetSessionCount() : 0, RecenterCount };
 }
 
-bool UMRPointAlignmentComponent::DropReadingsIfOriginMoved()
+bool UMRPointAlignmentComponent::AreReadingsCurrent() const
 {
 	const FTrackingOrigin Now = CurrentOrigin();
 	// 1도만 돌아도 2m 앞에서 3.5cm 어긋남. FTransform::Equals는 위치와 회전에 같은 값을 써서 따로 비교함.
-	const bool bSame = Now.Session == ReadingOrigin.Session && Now.Recenter == ReadingOrigin.Recenter
+	return Now.Session == ReadingOrigin.Session && Now.Recenter == ReadingOrigin.Recenter
 		&& FVector::Distance(Now.Pawn.GetLocation(), ReadingOrigin.Pawn.GetLocation()) < 0.01
 		&& Now.Pawn.Rotator().Equals(ReadingOrigin.Pawn.Rotator(), 0.01);
-	if (bSame) { return false; }
+}
+
+bool UMRPointAlignmentComponent::DropReadingsIfOriginMoved()
+{
+	if (AreReadingsCurrent()) { return false; }
 	const bool bHadData = !Readings.IsEmpty() || !FirstSamples.IsEmpty();
 	Readings.Reset();
 	FirstSamples.Reset();
 	SecondSamples.Reset();
-	ReadingOrigin = Now;
+	ReadingOrigin = CurrentOrigin();
 	return bHadData;
 }
 

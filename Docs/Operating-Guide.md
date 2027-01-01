@@ -538,6 +538,50 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 
 ---
 
+## 3-8. 세션 기록
+
+한 사람이 차량을 평가하는 동안의 머리·시선·손·차량 위치와 정렬 오차를 파일로 남긴다. 헤드셋 시험 전이다(`not-tested`).
+
+### 쓰는 법
+
+1. 기준점으로 맞춘다([§3-3](#3-3-기준점으로-맞추기--마커-하나를-옮겨-가며-재기)). 시트·핸들처럼 확인만 할 점도 잰다. 이때 잰 오차가 세션마다 같이 저장된다.
+2. **Advanced settings → Diagnostics → Session recording**에서 `Participant number`를 바꾼다. 이름은 넣지 않는다. 번호는 앱을 껐다 켜면 1로 돌아간다.
+3. `Start recording`의 `Run`을 누른다. `Recording` 줄에 `P012 · 1:05 · gaze 96% · hands L 80% R 91%`처럼 나온다. **gaze나 hands가 0%면 바로 멈추고 원인을 찾는다**([§9](#9-증상--원인)).
+4. 끝나면 `Stop recording`. 그냥 앱을 닫아도 저장된다.
+
+결과는 프로젝트의 `Saved/XRRecord/P012_날짜-시각/`에 세션마다 새 폴더로 생긴다. Git에는 올라가지 않는다.
+
+### 파일
+
+| 파일 | 내용 |
+|---|---|
+| `session.json` | 참가자 번호, 시작 시각(UTC), 레벨, 헤드셋과 런타임 버전, 시선 추적기 유무. 끝나면 길이, 프레임 수, 추적된 비율(`tracked_share`). `complete`가 `false`면 앱이 비정상 종료한 세션이다 |
+| `frames.csv` | 프레임마다 한 줄. 머리 위치·방향, 시선 시작점·방향, 양손의 손바닥·손목·엄지 끝·검지 끝, 차량 원점 |
+| `events.csv` | 가끔 생기는 일. 아래 표 |
+
+| `type` | `name` / `value` / `x,y,z` |
+|---|---|
+| `align_point` | 맞추는 데 쓴 기준점 / 오차(cm) / 차량 기준 앞·오른쪽·위(cm) |
+| `align_check` | 확인만 하는 점. 나머지는 위와 같다. **정렬이 얼마나 맞았는지는 이 값으로 말한다** |
+| `marker_fit` | 마지막으로 마커에 맞췄을 때, 보인 마커들과 저장된 배치의 차이(cm). 지금 차 위치의 오차가 아니다 |
+| `marker_found`, `marker_lost` | 마커 번호 |
+| `vehicle`, `mode`, `level` | 차량 프로파일 이름, `MR`/`VR`, 레벨 이름 |
+| `recenter` | 추적 원점이 바뀌었거나 헤드셋 세션이 새로 시작됨. 앞뒤의 월드 좌표를 그대로 비교하면 안 된다 |
+
+`note`의 `reason`은 언제의 값인지다. `start`·`stop`은 기록의 시작과 끝(레벨을 옮길 때도 `stop`), `measured`는 점을 잰 직후, `aligned`는 차를 맞춘 직후다. `spread_cm`은 잴 때 마커가 흔들린 정도다.
+
+### 알아둘 것
+
+- 좌표는 cm, 각도는 도이고 언리얼 월드 기준이다. 차량 기준으로 바꾸려면 같은 줄의 `car_*`를 쓴다.
+- 추적하지 못한 값은 **빈칸**이고 `*_ok`가 0이다. 0으로 바꿔 읽지 않는다.
+- 재지 않은 기준점은 줄이 없다. 잰 뒤에 원점이 바뀐 점도 그 뒤로는 쓰지 않는다. 오차가 아닌 값이 되기 때문이다.
+- `align_point`의 오차는 맞추고 나면 당연히 작다. 그 점에 맞췄기 때문이다.
+- `start`와 `stop`의 오차는 차를 옮겼을 때만 달라진다. 추적이 서서히 틀어진 것까지 알려면 끝내기 전에 기준점을 다시 잰다.
+- 시선은 두 눈을 합친 방향 하나이고 화면 프레임 속도로 저장된다. 동공 크기나 눈별 값은 Varjo Base의 시선 로그로 따로 남긴다([Varjo-Capabilities §8](Varjo-Capabilities.md)). `unix_ms`로 두 기록을 맞춘다.
+- 저장 기능은 플러그인 `XRRecord`에 있고 VR 프로젝트에서도 같은 형식으로 쓸 수 있다. 손·차량·정렬 오차를 넘기는 코드는 `Source/GMTCK_MR/MRSessionRecorder.cpp`다. Blueprint에서 `XR Record`의 `Add Event`로 줄을 더할 수 있다.
+
+---
+
 ## 4. 차량 추가 / 교체
 
 ### 차량 프로파일 (`UMRVehicleProfile`)
@@ -769,6 +813,7 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 MRBase에 없�
 | 패널의 Mixed Reality가 안 켜진다 | CVar를 못 찾은 것. 로그에 `LogMRBase: Warning: Mixed reality toggle ignored` |
 | 손이 허공에 얼어붙어 있다 | 그럴 수 없다 — 추적이 끊기면 그리지 않는다. 보인다면 실제로 추적 중이다 |
 | `H`를 눌러도 손이 안 나온다 | 로그 `LogMRHands: Hand tracker present: NO`면 `OpenXRHandTracking` 플러그인. `present: yes`인데 `hand data received: left no, right no`이고 5초 뒤 `No hand data from the OpenXR runtime` 경고가 뜨면 **앱이 아니라 런타임이 손을 한 번도 보내지 않은 것**이다 → Varjo Base > Settings > System > Experimental > Hand tracking(Varjo / Ultraleap, Ultraleap이면 추적 서비스도)을 확인하고 플레이를 다시 시작한다 |
+| 세션 기록에서 gaze가 0%다 | Varjo Base에서 eye tracking을 허용했는지, 시선 보정을 했는지 본다. 끝난 세션의 `session.json`에서 `eye_tracker`가 `false`면 앱이 추적기를 못 찾은 것이다 (§3-8) |
 | 손으로 밀어도 가상 문이 안 움직인다 | `H`로 손이 잡히는지 먼저 본다. 잡히면 문의 `Locked`와 `Setup → Problems`, Pawn이 `BP_MRPawn`인지 본다 (§3-4) |
 | 실물 문을 열어도 가상 문이 안 열린다 | 문 위 라벨을 본다. `waiting`·`lost`면 마커가 안 보이는 것, `closed position not set`이면 문을 닫고 고급 창 Calibration의 `Set doors closed`를 누른다 (§3-5) |
 | 짐이 차에 들어갔는데 빨개지지 않는다 | 차량 메시의 Collision이 `No Collision`인지, 메시가 차량 Root 아래에 있는지 본다. 라벨에 `touching`이 나오는데 색만 안 변하면 짐의 `Contact Overlay`가 비었거나 짐 메시가 Nanite다 (§3-6) |
@@ -782,7 +827,7 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 MRBase에 없�
 | 모니터 화면에 실제 방이 안 나온다 | 정상 — 관전 카메라에는 패스스루가 없다. Monitor를 `Headset mirror`로 |
 | **플레이를 누르자마자 에디터가 꺼진다** — 콜스택 `VarjoOpenXR` → `UVarjoOpenXRFunctionLibrary::SetViewOffset` → `MRTuningWindowComponent` | 09-15 수정 전 빌드의 버그다. 튜닝 창이 저장된 View offset을 헤드셋 세션이 뜨기 전에 보냈고, Varjo 런타임이 빈 세션을 읽다 죽었다. 최신을 받아 빌드한다. 빌드 전까지는 `Saved/MRBase/Tuning.json`에서 `"MR.ViewOffset"` 줄을 지운다. 지금은 세션이 뜬 뒤에 적용되고 로그에 `View offset ... will be applied once the headset session is running`이 찍힌다 |
 
-**로그 카테고리**: `LogMRBase`(서브시스템) `LogMRHands`(손) `LogMRDebug`(마커)
+**로그 카테고리**: `LogMRBase`(서브시스템) `LogMRHands`(손) `LogXRRecord`(세션 기록) `LogMRDebug`(마커)
 `LogMRErgo`(착좌) `LogMRPawn`(패널) `LogMRPlacement`(배치·캘리브) `LogMRPoints`(기준점 측정) `LogMRMask`(마스킹)
 `LogMRVehicle`(차량 로더) `LogMRInput`(입력) `LogMRSpectator`(모니터 화면)
 

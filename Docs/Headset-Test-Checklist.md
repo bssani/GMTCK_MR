@@ -421,6 +421,18 @@ base station 추적은 원점이 base station에 묶여 있어서, inside-out보
 - [ ] Varjo Base Occlusion > Hands를 켜고 끄며 비교한다. 손과 컵이 같이 자연스럽게 보이는가. 켰을 때 컵 구멍이 그대로인가.
 - [ ] 같은 장면에서 §15-8의 가상 짐 방식과 비교한다. 어느 쪽이 나은지 적는다.
 
+### 15-10. 세션 기록 (`not-tested`)
+
+순서와 파일 설명은 [Operating-Guide §3-8](Operating-Guide.md#3-8-세션-기록)에 있다.
+
+- [ ] Varjo Base에서 eye tracking을 허용하고 시선 보정을 한다. 헤드셋을 벗었다 쓰면 다시 한다.
+- [ ] 기준점을 재고 맞춘 뒤 `Start recording`. 1분 동안 손을 보이며 차를 둘러본다. `Recording` 줄의 gaze와 hands가 0%보다 큰가. 몇 %인지 적는다.
+- [ ] 기록을 켰을 때와 껐을 때 화면이 더 끊기는가.
+- [ ] 기준점 하나를 2초쯤 똑바로 본다. `frames.csv`에서 그때의 시선 방향이 그 점을 향하는가.
+- [ ] 눈을 몇 초 감는다. 그 구간의 `gaze_ok`가 0이고 시선 칸이 비었는가.
+- [ ] `Stop recording` 뒤 `session.json`의 `headset`, `runtime`, `tracked_share`와 `events.csv`의 `align_check` 줄을 확인한다.
+- [ ] Varjo Base에서 Settings > Eye tracking의 시선 로그를 켜고 동시에 녹화한다. 앱과 같이 기록되는가. 되면 두 파일의 시각이 맞는가.
+
 ## 아무 반응이 없는 키 (제거된 매핑)
 
 `G` 시선 점, `I` foveation 오버레이, `F` 손목 클릭, `C` 전체 마커 Dynamic 전환은 매핑에서 제거했다.

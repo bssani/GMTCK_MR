@@ -66,7 +66,7 @@
 "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\Git\GMTCK_MR\GMTCK_MR.uproject" -unattended -nop4 -nosplash -RenderOffscreen -nohmd -nocef -ddc=InstalledNoZenLocalFallback -SharedDataCachePath=None -ShaderWorkingDir="C:\Git\GMTCK_MR\Intermediate\ShaderWorking" -ExecCmds="Automation RunTests MRBase.+GMTCK_MR.+VRProjectKit.;Quit" -TestExit="Automation Test Queue Empty" -abslog="C:\Git\GMTCK_MR\Saved\<이름>.log"
 ```
 
-- `GMTCK_MR.`은 손과 부품을 같이 쓰는 시험, `VRProjectKit.`은 공용 부품(`XRVehicle`)에 든 시험이다.
+- `GMTCK_MR.`은 여러 플러그인을 같이 쓰는 시험, `VRProjectKit.`은 공용 플러그인(`XRVehicle`, `XRRecord`)에 든 시험이다.
 - 바꾼 부분만 돌릴 때는 `MRBase.` 대신 `MRBase.Alignment`처럼 좁힌다. 지금 접두어: `MRBase.Alignment`, `MRBase.Hands`, `MRBase.MarkerCargo`, `MRBase.MarkerDoor`, `MRBase.MarkerFollower`, `MRBase.Panels`, `MRBase.Parts`, `MRBase.PointAlignment`, `MRBase.Regression`, `MRBase.ReviewFix`, `MRBase.ReviewState`, `MRBase.USB`.
 - 결과: 로그의 `Found N automation tests`, 각 `Result={Success}`, `TEST COMPLETE. EXIT CODE: 0`.
 - **자동화 시험 통과는 헤드셋 시험 통과가 아니다.** 마커·손 추적·패스스루·깊이는 헤드셋에서만 확인된다.

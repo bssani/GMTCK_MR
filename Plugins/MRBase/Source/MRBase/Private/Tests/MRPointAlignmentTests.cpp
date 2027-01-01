@@ -385,4 +385,20 @@ bool FMRPointSessionTest::RunTest(const FString& Parameters)
 	GEngine->DestroyWorldContext(World);
 	return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMRLayoutFitErrorTest, "MRBase.PointAlignment.LayoutFitError",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FMRLayoutFitErrorTest::RunTest(const FString& Parameters)
+{
+	FPointFixture F;
+	F.Profile->MarkerProfile->Markers[1].LocalOffset = FTransform(FVector(200, 0, 0));
+	TestTrue(TEXT("No value before markers are seen"), F.Root->Placement->GetLayoutFitError() < 0.f);
+	// 두 마커의 실제 간격이 배치보다 0.2cm 넓음.
+	F.FixedMarker(1, FTransform::Identity);
+	F.FixedMarker(2, FTransform(FVector(200.2, 0, 0)));
+	TestEqual(TEXT("Half the extra distance is left at each marker"), F.Root->Placement->GetLayoutFitError(), 0.1f, 0.01f);
+	F.Root->Placement->MoveVehicleTo(FTransform(FVector(10, 0, 0)));
+	TestTrue(TEXT("No value once the car was placed by hand"), F.Root->Placement->GetLayoutFitError() < 0.f);
+	return true;
+}
 #endif

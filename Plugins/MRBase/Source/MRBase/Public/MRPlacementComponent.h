@@ -75,6 +75,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "MR|Alignment", meta=(ToolTip="Start fresh marker capture and save automatically when every configured marker has enough samples.")) bool RequestAlignmentSave();
 	UFUNCTION(BlueprintPure, Category = "MR|Alignment") FText GetAlignmentSaveMessage() const { return AlignmentSaveMessage; }
 	UFUNCTION(BlueprintPure, Category = "MR|Alignment") bool IsManualAlignment() const { return bManualAlignment; }
+	/** 마커 배치와 저장된 배치의 차이(cm). 여러 마커로 맞추지 않았으면 음수. */
+	float GetLayoutFitError() const { return bManualAlignment ? -1.f : LayoutFitError; }
 	bool HasAlignmentCapture() const { return IsCapturePoseCurrent(); }
 	bool HasSavedAlignment() const { return !SavedAlignmentMarkers.IsEmpty(); }
 	UFUNCTION(BlueprintPure, Category = "MR|Alignment") int32 GetCapturedAlignmentMarkerCount() const;

@@ -302,6 +302,9 @@
 - `GetGazeData` 노드 → gaze origin(위치) / direction(회전) / valid(bool). `Break EyeTrackerGazeData`로 분해
 - ⚠️ **제공되는 건 combined gaze pose뿐.** *"Fixation point and confidence values are not currently supported with OpenXREyeTracker plugin."* stereo gaze·pupil·calibration 모드 미지원
 - 매트릭스: **Eye tracking analytics = Unreal OpenXR "No"** (Native SDK 전용)
+- 눈별 시선·동공·초점 거리·눈 뜬 정도는 Native SDK나 OpenXR 시험용 확장 `XR_VARJO_eye_tracking_analytics`에만 있다([OpenXR 문서](https://developer.varjo.com/docs/openxr/eye-tracking)). 엔진 플러그인은 이 확장을 쓰지 않는다
+- **코드 없이 남기는 법**: Varjo Base > Settings > Eye tracking의 시선 로그를 켜고 Headset 탭에서 녹화하면 영상과 같은 이름의 CSV가 생긴다([문서](https://developer.varjo.com/docs/get-started/gaze-data-collection)). 언리얼 OpenXR 앱과 동시에 되는지, Pro가 필요한지는 미확인
+- 앱이 저장하는 시선은 [Operating-Guide §3-8](Operating-Guide.md#3-8-세션-기록)
 - 시각화: 물리 끄기, translucent + depth test 끈 머티리얼, `LineTraceByChannel`(Visibility), 약 **10m**
 - (UE 4.27 버그 — gaze가 한 번 valid면 계속 true 반환. 5.7엔 무관)
 

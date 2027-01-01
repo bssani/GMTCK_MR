@@ -36,6 +36,11 @@ namespace
 		{TEXT("Vehicle.LearnMarkers"), TEXT("Calibration"), TEXT("Marker layout"), TEXT("Learn marker layout"), TEXT("Records where each marker sits on the car, from the car's current position. Needs every marker in view."), TEXT(""), TEXT("action"), TEXT("")},
 		{TEXT("Vehicle.PlaceInFront"), TEXT("Calibration"), TEXT("Marker layout"), TEXT("Place car in front of me"), TEXT("For a walk-around without markers. The car is placed 2.5 m ahead, facing you."), TEXT(""), TEXT("action"), TEXT("")},
 		{TEXT("Vehicle.ResetGroupAlignment"), TEXT("Calibration"), TEXT("Marker layout"), TEXT("Delete saved alignment for {0}"), TEXT("Affects every vehicle in the group. The second click must come within 5 seconds."), TEXT(""), TEXT("action"), TEXT("")},
+		// 기록 기능은 플러그인 밖에서 등록함. 없으면 이 행들도 보이지 않음.
+		{TEXT("Record.Status"), TEXT("Diagnostics"), TEXT("Session recording"), TEXT("Recording"), TEXT("Gaze and hands show how much of the session they were tracked."), TEXT(""), TEXT("readout"), TEXT("")},
+		{TEXT("Record.Participant"), TEXT("Diagnostics"), TEXT("Session recording"), TEXT("Participant number"), TEXT("Saved instead of a name. Set it before you start. Not remembered after a restart."), TEXT(""), TEXT("number"), TEXT("")},
+		{TEXT("Record.Start"), TEXT("Diagnostics"), TEXT("Session recording"), TEXT("Start recording"), TEXT("Saves head, gaze, hands, car position and alignment errors until you stop. Measured reference points are included."), TEXT(""), TEXT("action"), TEXT("")},
+		{TEXT("Record.Stop"), TEXT("Diagnostics"), TEXT("Session recording"), TEXT("Stop recording"), TEXT(""), TEXT(""), TEXT("action"), TEXT("")},
 		{TEXT("Diagnostics.HandSkeleton"), TEXT("Diagnostics"), TEXT("Overlays"), TEXT("Hand skeleton"), TEXT("Draw tracked hand joints."), TEXT(""), TEXT("toggle"), TEXT("")},
 		{TEXT("Diagnostics.MarkerLabels"), TEXT("Diagnostics"), TEXT("Overlays"), TEXT("Marker axes and labels"), TEXT("Draw each marker's axes and ID where the headset sees it."), TEXT(""), TEXT("toggle"), TEXT("")},
 		{TEXT("Hands.RightTip"), TEXT("Diagnostics"), TEXT("Hand alignment"), TEXT("Right index tip"), TEXT(""), TEXT(""), TEXT("readout"), TEXT("")},

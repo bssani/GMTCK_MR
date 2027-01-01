@@ -43,6 +43,14 @@ public:
 	/** 지금 차 위치 기준으로 실물 점이 얼마나 벗어났는지 구함. X 앞, Y 오른쪽, Z 위(cm). */
 	UFUNCTION(BlueprintPure, Category="MR|Point Alignment", meta=(ToolTip="Offset from the car's point to the measured real point, along the car's axes in cm. False until the point is measured.")) bool GetPointError(const UMRAlignPointComponent* Point, FVector& Error) const;
 
+	/** 점을 잴 때 표본의 RMS 흩어짐(cm). 재지 않았으면 음수. */
+	float GetPointSpread(const UMRAlignPointComponent* Point) const;
+	/** 잰 뒤에 추적 원점이 바뀌었으면 false. 그때의 오차 값은 뜻이 없음. */
+	bool AreReadingsCurrent() const;
+	/** 점 하나를 새로 잰 뒤, 차를 잰 점에 맞춘 뒤에 알림. 오차를 기록하는 쪽에서 씀. */
+	TMulticastDelegate<void(const UMRAlignPointComponent&)> OnPointMeasured;
+	FSimpleMulticastDelegate OnVehicleAligned;
+
 	bool HasReadings() const { return !Readings.IsEmpty(); }
 	FText GetMessage() const { return Message; }
 	FText GetPointStatus(const UMRAlignPointComponent* Point) const;
@@ -73,7 +81,12 @@ private:
 	void HandleRecenter() { ++RecenterCount; }
 	void HandleTrackingOriginChanged(const IXRTrackingSystem*) { ++RecenterCount; }
 
-	TMap<TWeakObjectPtr<const UMRAlignPointComponent>, FVector> Readings;
+	struct FReading
+	{
+		FVector Position = FVector::ZeroVector;
+		float Spread = 0.f;
+	};
+	TMap<TWeakObjectPtr<const UMRAlignPointComponent>, FReading> Readings;
 	FTrackingOrigin ReadingOrigin;
 	int32 RecenterCount = 0;
 	FDelegateHandle RecenterHandle;
