@@ -432,6 +432,8 @@ base station 추적은 원점이 base station에 묶여 있어서, inside-out보
 - [ ] 눈을 몇 초 감는다. 그 구간의 `gaze_ok`가 0이고 시선 칸이 비었는가.
 - [ ] `Stop recording` 뒤 `session.json`의 `headset`, `runtime`, `tracked_share`와 `events.csv`의 `align_check` 줄을 확인한다.
 - [ ] Varjo Base에서 Settings > Eye tracking의 시선 로그를 켜고 동시에 녹화한다. 앱과 같이 기록되는가. 되면 두 파일의 시각이 맞는가.
+- [ ] 한 사람이 과제 두 개를 한다. 진행자가 시작·끝·평점·의견을 창에서 누르는 것이 진행을 늦추지 않는가. 불편한 점을 적는다.
+- [ ] 의견을 한글로 친다. 마지막 글자를 조합하는 중에 바로 `Save`를 눌러도 그 글자까지 `events.csv`에 남는가. 치는 동안 `N` 같은 단축키가 동작하지 않는가.
 
 ## 아무 반응이 없는 키 (제거된 매핑)
 

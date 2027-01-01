@@ -35,7 +35,11 @@ void UMRSessionRecorder::Initialize(FSubsystemCollectionBase& Collection)
 	FWorldDelegates::OnWorldBeginTearDown.AddUObject(this, &UMRSessionRecorder::HandleWorldTearDown);
 	FCoreDelegates::VRHeadsetRecenter.AddUObject(this, &UMRSessionRecorder::HandleRecenter);
 	FXRTrackingSystemDelegates::OnXRTrackingOriginChanged.AddUObject(this, &UMRSessionRecorder::HandleTrackingOriginChanged);
+	// 같은 이름이 둘이면 기록에서 구분할 수 없음.
+	for (const FString& Name : Tasks) { if (!Name.TrimStartAndEnd().IsEmpty()) { TaskNames.AddUnique(Name.TrimStartAndEnd()); } }
+	if (TaskNames.IsEmpty()) { for (int32 Index = 1; Index <= 5; ++Index) { TaskNames.Add(FString::Printf(TEXT("Task %d"), Index)); } }
 	RegisterRows();
+	RegisterTaskRows();
 }
 
 void UMRSessionRecorder::Deinitialize()
@@ -94,6 +98,81 @@ void UMRSessionRecorder::RegisterRows()
 	Stop.Invoke = [this] { Record->StopRecording(); };
 	Stop.IsEnabled = [this] { return Record->IsRecording(); };
 	Tuning->Register(MoveTemp(Stop));
+}
+
+void UMRSessionRecorder::RegisterTaskRows()
+{
+	UMRTuningSubsystem* Tuning = GetGameInstance()->GetSubsystem<UMRTuningSubsystem>();
+	if (!Tuning) { return; }
+	const auto Make = [this](FName Id, EMRTunableKind Kind)
+	{
+		FMRTunable T;
+		T.Id = Id;
+		T.Kind = Kind;
+		T.Owner = this;
+		return T;
+	};
+	FMRTunable Which = Make("Record.Task", EMRTunableKind::Choice);
+	for (const FString& Name : TaskNames) { Which.Options.Add(FText::FromString(Name)); }
+	Which.Get = [this] { return static_cast<float>(SelectedTask); };
+	Which.Set = [this](float Value)
+	{
+		const int32 Index = FMath::RoundToInt(Value);
+		if (Record->IsTaskRunning() || Index == SelectedTask || !TaskNames.IsValidIndex(Index)) { return; }
+		SaveComment();
+		// 쓰지 못한 의견이 다른 과제의 것으로 보이지 않게 함.
+		if (!Comment.IsEmpty()) { return; }
+		SelectedTask = Index;
+	};
+	Which.IsEnabled = [this] { return !Record->IsTaskRunning(); };
+	Tuning->Register(MoveTemp(Which));
+
+	FMRTunable Status = Make("Record.TaskStatus", EMRTunableKind::Readout);
+	Status.Text = [this] { return GetTaskStatus(); };
+	Tuning->Register(MoveTemp(Status));
+
+	FMRTunable Start = Make("Record.TaskStart", EMRTunableKind::Action);
+	Start.Invoke = [this] { SaveComment(); Record->StartTask(Task()); };
+	Start.IsEnabled = [this] { return Record->IsRecording() && !Record->IsTaskRunning(); };
+	Tuning->Register(MoveTemp(Start));
+
+	FMRTunable End = Make("Record.TaskEnd", EMRTunableKind::Action);
+	End.Invoke = [this] { Record->EndTask(); };
+	End.IsEnabled = [this] { return Record->IsTaskRunning(); };
+	Tuning->Register(MoveTemp(End));
+
+	FMRTunable Rating = Make("Record.Rating", EMRTunableKind::Choice);
+	for (int32 Value = 1; Value <= UXRRecordSubsystem::RatingMax; ++Value) { Rating.Options.Add(FText::AsNumber(Value)); }
+	// 받지 않았으면 -1이라 아무것도 선택되지 않음.
+	Rating.Get = [this] { return static_cast<float>(Record->GetTask(Task()).Rating - 1); };
+	Rating.Set = [this](float Value) { Record->RateTask(Task(), FMath::RoundToInt(Value) + 1); };
+	Rating.IsEnabled = [this] { const FXRRecordTask State = Record->GetTask(Task()); return Record->IsRecording() && State.Attempt > 0 && !State.bRunning; };
+	Tuning->Register(MoveTemp(Rating));
+
+	FMRTunable Said = Make("Record.Comment", EMRTunableKind::Entry);
+	Said.Text = [this] { return FText::FromString(Comment); };
+	Said.SetText = [this](const FString& Value) { Comment = Value; };
+	Said.Invoke = [this] { SaveComment(); };
+	Said.IsEnabled = [this] { return Record->IsRecording(); };
+	Tuning->Register(MoveTemp(Said));
+}
+
+FText UMRSessionRecorder::GetTaskStatus() const
+{
+	if (!Record->IsRecording()) { return FText::FromString(TEXT("Not recording")); }
+	const FXRRecordTask State = Record->GetTask(Task());
+	if (State.Attempt == 0) { return FText::FromString(TEXT("Not started")); }
+	const int32 Seconds = FMath::FloorToInt32(State.Seconds);
+	FString Out = FString::Printf(TEXT("%s %d:%02d"), State.bRunning ? TEXT("Running") : TEXT("Done in"), Seconds / 60, Seconds % 60);
+	if (!State.bRunning) { Out += State.Rating > 0 ? FString::Printf(TEXT(" · rated %d"), State.Rating) : FString(TEXT(" · not rated")); }
+	if (State.Attempt > 1) { Out += FString::Printf(TEXT(" · attempt %d"), State.Attempt); }
+	return FText::FromString(Out);
+}
+
+void UMRSessionRecorder::SaveComment()
+{
+	// 쓰지 못한 의견은 지우지 않음. 진행자가 옮겨 적을 수 있어야 함.
+	if (Record->AddComment(Task(), Comment) || Comment.TrimStartAndEnd().IsEmpty()) { Comment.Reset(); }
 }
 
 void UMRSessionRecorder::FindVehicle(const UWorld& World)
@@ -177,6 +256,9 @@ void UMRSessionRecorder::WriteState()
 
 void UMRSessionRecorder::HandleStarted()
 {
+	// 앞 사람의 과제와 의견이 섞이지 않게 함.
+	SelectedTask = 0;
+	Comment.Reset();
 	RecordedVehicle.Reset();
 	bVehicleRecorded = false;
 	RecordedMR.Reset();
@@ -192,6 +274,7 @@ void UMRSessionRecorder::HandleStarted()
 
 void UMRSessionRecorder::HandleStopping()
 {
+	SaveComment();
 	WriteAlignment(TEXT("stop"));
 }
 

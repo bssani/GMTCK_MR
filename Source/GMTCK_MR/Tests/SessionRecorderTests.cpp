@@ -5,6 +5,7 @@
 #include "MRAlignPointComponent.h"
 #include "MRHandTestTracker.h"
 #include "MRPointAlignmentComponent.h"
+#include "../MRSessionRecorder.h"
 #include "MRSubsystem.h"
 #include "MRTuningSubsystem.h"
 #include "MRVehicleLoaderComponent.h"
@@ -44,7 +45,7 @@ bool FSessionRecorderTest::RunTest(const FString& Parameters)
 		const FString Id = FName(Row.Id).ToString();
 		if (Id.StartsWith(TEXT("Record."))) { ++Shown; TestTrue(Id, Tuning->GetTunableIds().Contains(FName(*Id))); }
 	}
-	TestEqual(TEXT("Rows in the settings window"), Shown, 4);
+	TestEqual(TEXT("Rows in the settings window"), Shown, 10);
 
 	// 차량보다 먼저 시작해도 나중에 온 차량을 따라감.
 	TestFalse(TEXT("Nothing to stop yet"), Tuning->IsTunableEnabled("Record.Stop"));
@@ -156,6 +157,134 @@ bool FSessionRecorderTest::RunTest(const FString& Parameters)
 	}
 	IFileManager::Get().DeleteDirectory(*Record->RootFolder, false, true);
 	Root->Destroy();
+	GI->Shutdown();
+	World->DestroyWorld(false);
+	GEngine->DestroyWorldContext(World);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSessionFullDiskTest, "GMTCK_MR.Record.FullDisk",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FSessionFullDiskTest::RunTest(const FString& Parameters)
+{
+	AddExpectedError(TEXT("Recording stopped. Could not write files."), EAutomationExpectedErrorFlags::Contains, 1);
+	TStrongObjectPtr<UGameInstance> GI(NewObject<UGameInstance>(GEngine));
+	GI->InitializeStandalone();
+	UWorld* World = GI->GetWorld();
+	UMRTuningSubsystem* Tuning = GI->GetSubsystem<UMRTuningSubsystem>();
+	UXRRecordSubsystem* Record = GI->GetSubsystem<UXRRecordSubsystem>();
+	Record->RootFolder = FPaths::ProjectSavedDir() / TEXT("Automation") / FGuid::NewGuid().ToString();
+
+	Tuning->InvokeTunable("Record.Start");
+	const FString Task = TEXT("Task 1");
+	TestTrue(TEXT("A task runs"), Record->StartTask(Task));
+	Record->bFailWritesForTest = true;
+	Tuning->SetTunableText("Record.Comment", TEXT("too far"));
+	Tuning->InvokeTunable("Record.Comment");
+	TestEqual(TEXT("A comment that was not written stays in the box"), Tuning->GetTunableText("Record.Comment"), FString(TEXT("too far")));
+	TestFalse(TEXT("The end of the task is not reported as saved"), Record->EndTask());
+	TestFalse(TEXT("nor is a rating, pressed twice"), Record->RateTask(Task, 3) || Record->RateTask(Task, 3));
+	Tuning->SetTunableValue("Record.Task", 1);
+	TestEqual(TEXT("The comment stays with its own task"), Tuning->GetTunableValue("Record.Task"), 0.f);
+	TestFalse(TEXT("nor is the next start"), Record->StartTask(Task));
+	FWorldDelegates::OnWorldTickEnd.Broadcast(World, LEVELTICK_All, 0.01f);
+	TestFalse(TEXT("Recording stops"), Record->IsRecording());
+	TestTrue(TEXT("The operator is told"), Record->GetStatus().ToString().StartsWith(TEXT("Recording stopped.")));
+	TestFalse(TEXT("The task is not left running"), Record->IsTaskRunning() || Record->GetTask(Task).bRunning);
+
+	Record->bFailWritesForTest = false;
+	Tuning->InvokeTunable("Record.Start");
+	TestTrue(TEXT("Recording works again once there is room"), Record->IsRecording() && Record->StartTask(Task));
+	TestEqual(TEXT("The next session starts without the old comment"), Tuning->GetTunableText("Record.Comment"), FString());
+	Record->StopRecording();
+	IFileManager::Get().DeleteDirectory(*Record->RootFolder, false, true);
+	GI->Shutdown();
+	World->DestroyWorld(false);
+	GEngine->DestroyWorldContext(World);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSessionTaskRowsTest, "GMTCK_MR.Record.TasksRatingsComments",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FSessionTaskRowsTest::RunTest(const FString& Parameters)
+{
+	TStrongObjectPtr<UGameInstance> GI(NewObject<UGameInstance>(GEngine));
+	UMRSessionRecorder* Defaults = GetMutableDefault<UMRSessionRecorder>();
+	const TArray<FString> RealTasks = Defaults->Tasks;
+	// 빈 이름과 같은 이름은 버림.
+	Defaults->Tasks = { TEXT("Reach, cup holder"), TEXT(" "), TEXT("Open door"), TEXT("Open door ") };
+	GI->InitializeStandalone();
+	Defaults->Tasks = RealTasks;
+	UWorld* World = GI->GetWorld();
+	UMRTuningSubsystem* Tuning = GI->GetSubsystem<UMRTuningSubsystem>();
+	UXRRecordSubsystem* Record = GI->GetSubsystem<UXRRecordSubsystem>();
+	Record->RootFolder = FPaths::ProjectSavedDir() / TEXT("Automation") / FGuid::NewGuid().ToString();
+	const auto Enabled = [Tuning](const TCHAR* Id) { return Tuning->IsTunableEnabled(Id); };
+	const auto Press = [Tuning](const TCHAR* Id) { Tuning->InvokeTunable(Id); };
+
+	const TArray<const FMRTunable*> Rows = Tuning->GetTunables();
+	const FMRTunable* const* Which = Rows.FindByPredicate([](const FMRTunable* T) { return T->Id == "Record.Task"; });
+	if (TestNotNull(TEXT("Task row"), Which)) { TestEqual(TEXT("Blank and repeated names are left out"), (*Which)->Options.Num(), 2); }
+	TestFalse(TEXT("Nothing can be saved before recording"), Enabled(TEXT("Record.TaskStart")) || Enabled(TEXT("Record.TaskEnd")) || Enabled(TEXT("Record.Rating")) || Enabled(TEXT("Record.Comment")));
+
+	Press(TEXT("Record.Start"));
+	const FString Folder = Record->GetFolder();
+	TestFalse(TEXT("A task that was not done cannot be rated"), Enabled(TEXT("Record.Rating")));
+	TestEqual(TEXT("No number is selected"), Tuning->GetTunableValue("Record.Rating"), -1.f);
+	Press(TEXT("Record.TaskStart"));
+	TestTrue(TEXT("The operator sees it running"), Tuning->GetTunableText("Record.TaskStatus").StartsWith(TEXT("Running 0:0")));
+	TestFalse(TEXT("It cannot be rated while it runs"), Enabled(TEXT("Record.Rating")));
+	Tuning->SetTunableValue("Record.Task", 1);
+	TestEqual(TEXT("The task cannot be switched while it runs"), Tuning->GetTunableValue("Record.Task"), 0.f);
+	Press(TEXT("Record.TaskEnd"));
+	TestTrue(TEXT("A missing rating is visible"), Tuning->GetTunableText("Record.TaskStatus").EndsWith(TEXT("not rated")));
+	Tuning->SetTunableValue("Record.Rating", 4);
+	Tuning->SetTunableValue("Record.Rating", 4);
+	Tuning->SetTunableValue("Record.Rating", 5);
+	TestTrue(TEXT("The last rating is shown"), Tuning->GetTunableText("Record.TaskStatus").EndsWith(TEXT("rated 6")));
+
+	// 초기화 버튼은 설정만 되돌림.
+	const int32 Changed = MRAdvancedSettings::ChangedCount(Tuning, TEXT("Diagnostics"));
+	MRAdvancedSettings::ResetTab(Tuning, TEXT("Diagnostics"));
+	TestEqual(TEXT("A rating is not a changed setting"), Changed, 0);
+	TestEqual(TEXT("Reset keeps the rating"), Tuning->GetTunableValue("Record.Rating"), 5.f);
+
+	Tuning->SetTunableText("Record.Comment", TEXT("  팔이 \"조금\" 모자라요, 그래도 됨 "));
+	Press(TEXT("Record.Comment"));
+	Press(TEXT("Record.Comment"));
+	TestEqual(TEXT("The box is empty after saving"), Tuning->GetTunableText("Record.Comment"), FString());
+	// 저장을 누르지 않고 다음 과제로 넘어감.
+	Tuning->SetTunableText("Record.Comment", TEXT("unsaved"));
+	Tuning->SetTunableValue("Record.Task", 1);
+	TestEqual(TEXT("The next task starts with an empty box"), Tuning->GetTunableText("Record.Comment"), FString());
+	TestFalse(TEXT("The rating of the last task is not carried over"), Enabled(TEXT("Record.Rating")));
+	Press(TEXT("Record.TaskStart"));
+	Press(TEXT("Record.TaskEnd"));
+	Press(TEXT("Record.TaskStart"));
+	TestTrue(TEXT("The second attempt is shown"), Tuning->GetTunableText("Record.TaskStatus").EndsWith(TEXT("attempt 2")));
+	Tuning->SetTunableText("Record.Comment", TEXT("at the end"));
+	Press(TEXT("Record.Stop"));
+
+	Press(TEXT("Record.Start"));
+	TestEqual(TEXT("The next participant starts at the first task"), Tuning->GetTunableValue("Record.Task"), 0.f);
+	TestEqual(TEXT("with no rating"), Tuning->GetTunableValue("Record.Rating"), -1.f);
+	TestEqual(TEXT("and nothing done"), Tuning->GetTunableText("Record.TaskStatus"), FString(TEXT("Not started")));
+	Press(TEXT("Record.Stop"));
+
+	TArray<FString> Lines;
+	FFileHelper::LoadFileToStringArray(Lines, *(Folder / TEXT("events.csv")));
+	const auto Count = [&Lines](const TCHAR* Text) { int32 N = 0; for (const FString& Line : Lines) { N += Line.Contains(Text) ? 1 : 0; } return N; };
+	TestEqual(TEXT("Task names with a comma stay in one cell"), Count(TEXT(",task_start,\"Reach, cup holder\",1.0000,")), 1);
+	TestEqual(TEXT("A corrected rating adds one row, a repeated one does not"), Count(TEXT(",rating,")), 2);
+	TestEqual(TEXT("Rating row"), Count(TEXT(",rating,\"Reach, cup holder\",6.0000,0.000,0.000,0.000,attempt=1 scale=1-7")), 1);
+	TestEqual(TEXT("Comment row"), Count(TEXT(",comment,\"Reach, cup holder\",1.0000,0.000,0.000,0.000,\"팔이 \"\"조금\"\" 모자라요, 그래도 됨\"")), 1);
+	TestEqual(TEXT("An unsaved comment stays with its own task"), Count(TEXT(",comment,\"Reach, cup holder\",1.0000,0.000,0.000,0.000,unsaved")), 1);
+	TestEqual(TEXT("Every start has an end"), Count(TEXT(",task_end,")), 3);
+	TestEqual(TEXT("Stopping ends the running attempt"), Count(TEXT("attempt=2 reason=stop")), 1);
+	TestEqual(TEXT("The last comment is kept"), Count(TEXT(",comment,Open door,2.0000,0.000,0.000,0.000,at the end")), 1);
+	TestEqual(TEXT("Three comments in total"), Count(TEXT(",comment,")), 3);
+
+	IFileManager::Get().DeleteDirectory(*Record->RootFolder, false, true);
 	GI->Shutdown();
 	World->DestroyWorld(false);
 	GEngine->DestroyWorldContext(World);

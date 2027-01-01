@@ -10,6 +10,10 @@
 #include "MRTuningSubsystem.h"
 #include "MRTuningWindowComponent.h"
 #include "MRPlacementComponent.h"
+#include "SMRAdvancedPanel.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Widgets/SWindow.h"
+#include "Widgets/Input/SEditableText.h"
 #include "MRHandDebugComponent.h"
 #include "MRSpectatorComponent.h"
 #include "MRVarjoInputComponent.h"
@@ -279,5 +283,53 @@ bool FMRAdvancedWordingTest::RunTest(const FString&)
 	X->SessionRunningForTest=true;X->SetMixedReality(true);TestEqual(TEXT("Normal MR startup at defaults"),MRAdvancedSettings::ChangedCount(Registry),0);
 	X->SetMixedReality(false);TestEqual(TEXT("VR immediately after MR at defaults"),MRAdvancedSettings::ChangedCount(Registry),0);
 	Owner->Destroy();GI->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMRAdvancedEntryTest,"MRBase.Panels.AdvancedEntry",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FMRAdvancedEntryTest::RunTest(const FString&)
+{
+	if(!FSlateApplication::IsInitialized()){AddError(TEXT("Needs Slate"));return false;}
+	TStrongObjectPtr<UGameInstance> GI(NewObject<UGameInstance>());
+	TStrongObjectPtr<UMRTuningSubsystem> R(NewObject<UMRTuningSubsystem>(GI.Get()));
+	FString Draft;TArray<FString> Saved;bool bOn=true;
+	FMRTunable T;T.Id="Record.Comment";T.Kind=EMRTunableKind::Entry;T.Text=[&Draft]{return FText::FromString(Draft);};T.SetText=[&Draft](const FString& V){Draft=V;};
+	T.Invoke=[&Draft,&Saved]{Saved.Add(Draft);Draft.Reset();};T.IsEnabled=[&bOn]{return bOn;};R->Register(MoveTemp(T));
+	TStrongObjectPtr<UMRTuningWindowComponent> Control(NewObject<UMRTuningWindowComponent>());Control->AdvancedTab=3;
+	const TSharedRef<SWindow> Window=SNew(SWindow).ClientSize(FVector2D(480,400));
+	FSlateApplication& App=FSlateApplication::Get();App.AddWindow(Window,true);
+	const TFunction<TSharedPtr<SWidget>(const TSharedRef<SWidget>&)> Find=[&Find](const TSharedRef<SWidget>& W)->TSharedPtr<SWidget>
+	{
+		if(W->GetType()=="SEditableText"){return W;}
+		FChildren* Children=W->GetChildren();
+		for(int32 I=0;I<Children->Num();++I){if(TSharedPtr<SWidget> Found=Find(Children->GetChildAt(I))){return Found;}}
+		return nullptr;
+	};
+	const auto Open=[&]{Window->SetContent(SNew(SMRAdvancedPanel).Control(Control.Get()).Tuning(R.Get()));App.Tick();Window->SlatePrepass();return StaticCastSharedPtr<SEditableText>(Find(Window->GetContent()));};
+	const auto Type=[&](const TSharedPtr<SEditableText>& Box,const TCHAR* Text)
+	{for(const TCHAR* C=Text;*C;++C){static_cast<SWidget&>(*Box).OnKeyChar(Box->GetCachedGeometry(),FCharacterEvent(*C,FModifierKeysState(),0,false));}};
+	TSharedPtr<SEditableText> Box=Open();
+	if(TestTrue(TEXT("Text box"),Box.IsValid()))
+	{
+		App.SetKeyboardFocus(Box,EFocusCause::SetDirectly);
+		Type(Box,TEXT("팔이 짧아요"));
+		TestEqual(TEXT("Every letter reaches the owner"),Draft,FString(TEXT("팔이 짧아요")));
+		// 차량을 바꾸면 창 내용이 새로 만들어짐.
+		Box=Open();
+		TestEqual(TEXT("Rebuilding the window keeps the text"),Box->GetText().ToString(),FString(TEXT("팔이 짧아요")));
+		App.SetKeyboardFocus(Box,EFocusCause::SetDirectly);
+		static_cast<SWidget&>(*Box).OnKeyDown(Box->GetCachedGeometry(),FKeyEvent(EKeys::Enter,FModifierKeysState(),0,false,0,0));
+		App.Tick();
+		TestEqual(TEXT("Enter saves once"),Saved.Num(),1);TestEqual(TEXT("The box is empty"),Box->GetText().ToString(),FString());TestEqual(TEXT("Nothing is left over"),Draft,FString());
+		Type(Box,TEXT("next"));App.ClearKeyboardFocus(EFocusCause::Mouse);
+		TestEqual(TEXT("Clicking elsewhere keeps the text"),Draft,FString(TEXT("next")));
+		// 다른 과제를 고르면 소유자가 비움.
+		Draft.Reset();App.Tick();
+		TestEqual(TEXT("The box follows the owner"),Box->GetText().ToString(),FString());
+		TestEqual(TEXT("Nothing more was saved"),Saved.Num(),1);
+		bOn=false;Window->SlatePrepass();bool bUsable=true;
+		for(TSharedPtr<SWidget> W=Box;W.IsValid();W=W->GetParentWidget()){bUsable&=W->IsEnabled();}
+		TestFalse(TEXT("Locked when it cannot be saved"),bUsable);
+	}
+	App.DestroyWindowImmediately(Window);return true;
 }
 #endif

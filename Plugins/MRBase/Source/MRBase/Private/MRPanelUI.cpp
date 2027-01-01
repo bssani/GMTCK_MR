@@ -197,7 +197,15 @@ namespace
 		const FString Path = Plugin ? Plugin->GetBaseDir() / TEXT("Resources/Fonts") / (FString(TEXT("PretendardStd-")) + Weight + TEXT(".ttf")) : FString();
 		if (!Path.IsEmpty() && IFileManager::Get().FileExists(*Path)) { static TMap<FString,TSharedPtr<const FCompositeFont>> Fonts;
 			TSharedPtr<const FCompositeFont>& Font=Fonts.FindOrAdd(Path);
-			if (!Font.IsValid()) { Font=MakeShared<FCompositeFont>(FName("Regular"),Path,EFontHinting::Default,EFontLoadingPolicy::LazyLoad); }
+			if (!Font.IsValid())
+			{
+				// Pretendard Std에는 한글이 없음. 의견과 과제 이름이 네모로 깨지지 않게 엔진 글꼴을 이어 붙임.
+				const TSharedRef<const FCompositeFont> Engine=FCoreStyle::GetDefaultFont();
+				const TSharedRef<FCompositeFont> Made=MakeShared<FCompositeFont>(FName("Regular"),Path,EFontHinting::Default,EFontLoadingPolicy::LazyLoad);
+				Made->FallbackTypeface=Engine->FallbackTypeface;
+				Made->SubTypefaces=Engine->SubTypefaces;
+				Font=Made;
+			}
 			return FSlateFontInfo(Font,Size); }
 		static TSet<FString> Warned;
 		if (!Warned.Contains(Path)) { Warned.Add(Path); UE_LOG(LogTemp, Warning, TEXT("MRBase font missing: %s; using the engine font."), *Path); }

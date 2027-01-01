@@ -104,6 +104,8 @@ bool UXRRecordSubsystem::StartRecording(int32 Participant)
 	StartSeconds = FPlatformTime::Seconds();
 	FrameCount = 0;
 	FMemory::Memzero(TrackedCounts);
+	Tasks.Reset();
+	RunningTask.Reset();
 	if (Files.MakeDirectory(*Folder, true))
 	{
 		IPlatformFile& Disk = FPlatformFileManager::Get().GetPlatformFile();
@@ -134,6 +136,8 @@ void UXRRecordSubsystem::StopRecording()
 	if (!IsRecording() || bStopping) { return; }
 	{
 		TGuardValue<bool> Guard(bStopping, true);
+		// 시작만 있고 끝이 없는 과제를 남기지 않음.
+		FinishTask(TEXT("stop"));
 		OnStopping.Broadcast();
 	}
 	if (bWriteFailed || !WriteSession(true))
@@ -150,6 +154,13 @@ void UXRRecordSubsystem::StopRecording()
 
 void UXRRecordSubsystem::Close()
 {
+	// 쓰기에 실패해 닫힐 때도 과제 시간이 계속 늘지 않게 함.
+	if (FXRRecordTask* State = Tasks.Find(RunningTask); State && State->bRunning)
+	{
+		State->Seconds = static_cast<float>(SessionSeconds() - TaskStartSeconds);
+		State->bRunning = false;
+	}
+	RunningTask.Reset();
 	Frames.Reset();
 	Events.Reset();
 }
@@ -158,7 +169,7 @@ void UXRRecordSubsystem::Write(IFileHandle& File, const FString& Line)
 {
 	// 줄마다 바로 넘겨서 앱이 죽어도 남음. Flush는 디스크를 기다리며 화면을 멈추므로 쓰지 않음.
 	const FTCHARToUTF8 Utf8(*(Line + TEXT("\n")));
-	bWriteFailed |= !File.Write(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
+	bWriteFailed |= bFailWritesForTest || !File.Write(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
 }
 
 void UXRRecordSubsystem::AddEvent(FName Type, const FString& Name, double Value, FVector Vector, const FString& Note)
@@ -166,6 +177,65 @@ void UXRRecordSubsystem::AddEvent(FName Type, const FString& Name, double Value,
 	if (!IsRecording()) { return; }
 	Write(*Events, TimeCells() + TEXT(",") + XRRecordText(Type.ToString()) + TEXT(",") + XRRecordText(Name)
 		+ FString::Printf(TEXT(",%.4f"), Value) + XRRecordVector(true, Vector) + TEXT(",") + XRRecordText(Note));
+}
+
+bool UXRRecordSubsystem::StartTask(const FString& Task)
+{
+	if (!IsRecording() || IsTaskRunning() || Task.IsEmpty()) { return false; }
+	FXRRecordTask& State = Tasks.FindOrAdd(Task);
+	++State.Attempt;
+	State.Seconds = 0.f;
+	State.Rating = 0;
+	State.bRunning = true;
+	RunningTask = Task;
+	TaskStartSeconds = SessionSeconds();
+	AddEvent(TEXT("task_start"), Task, State.Attempt, FVector::ZeroVector, FString());
+	return !bWriteFailed;
+}
+
+bool UXRRecordSubsystem::EndTask()
+{
+	if (!IsTaskRunning()) { return false; }
+	FinishTask(TEXT("end"));
+	return !bWriteFailed;
+}
+
+void UXRRecordSubsystem::FinishTask(const TCHAR* Reason)
+{
+	if (!IsTaskRunning()) { return; }
+	const FString Task = RunningTask;
+	FXRRecordTask& State = Tasks.FindChecked(Task);
+	State.Seconds = static_cast<float>(SessionSeconds() - TaskStartSeconds);
+	State.bRunning = false;
+	RunningTask.Reset();
+	AddEvent(TEXT("task_end"), Task, State.Seconds, FVector::ZeroVector, FString::Printf(TEXT("attempt=%d reason=%s"), State.Attempt, Reason));
+}
+
+bool UXRRecordSubsystem::RateTask(const FString& Task, int32 Rating)
+{
+	FXRRecordTask* State = Tasks.Find(Task);
+	// 하지 않은 과제를 고른 채 누른 평점을 막음.
+	if (!IsRecording() || !State || State->bRunning || Rating < 1 || Rating > RatingMax) { return false; }
+	if (State->Rating == Rating) { return !bWriteFailed; }
+	State->Rating = Rating;
+	AddEvent(TEXT("rating"), Task, Rating, FVector::ZeroVector, FString::Printf(TEXT("attempt=%d scale=1-%d"), State->Attempt, RatingMax));
+	return !bWriteFailed;
+}
+
+bool UXRRecordSubsystem::AddComment(const FString& Task, const FString& Comment)
+{
+	const FString Text = Comment.TrimStartAndEnd();
+	if (!IsRecording() || Text.IsEmpty()) { return false; }
+	// note를 의견만으로 채우려고 몇 번째 시도인지는 value에 씀.
+	AddEvent(TEXT("comment"), Task, GetTask(Task).Attempt, FVector::ZeroVector, Text);
+	return !bWriteFailed;
+}
+
+FXRRecordTask UXRRecordSubsystem::GetTask(const FString& Task) const
+{
+	FXRRecordTask State = Tasks.FindRef(Task);
+	if (State.bRunning) { State.Seconds = static_cast<float>(SessionSeconds() - TaskStartSeconds); }
+	return State;
 }
 
 void UXRRecordSubsystem::ReadHeadAndGaze(FXRRecordFrame& Frame) const

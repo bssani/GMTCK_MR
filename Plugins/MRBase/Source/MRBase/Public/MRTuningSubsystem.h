@@ -19,7 +19,8 @@ enum class EMRTunableKind : uint8
 	Choice,     // 목록 선택. 값은 옵션 순번.
 	Stepper,    // - / + 버튼으로 Step 호출함.
 	Action,     // 버튼으로 Invoke 호출함.
-	Readout     // Text의 현재 값 표시함.
+	Readout,    // Text의 현재 값 표시함.
+	Entry       // 글자 입력칸. Text로 읽고 SetText로 쓰고 Invoke로 저장함.
 };
 
 /** 값을 소유한 기능이 등록하는 조작 항목. */
@@ -48,6 +49,7 @@ struct MRBASE_API FMRTunable
 	TFunction<void(float)> Step;            // 순환 방향은 +1 또는 -1.
 	TFunction<void()> Invoke;               // 버튼 동작
 	TFunction<FText()> Text;                // 상태 표시. 순환 버튼 옆에도 표시함.
+	TFunction<void(const FString&)> SetText; // 입력 중인 글자. 창을 다시 만들어도 남도록 소유자가 보관함.
 	TFunction<bool()> IsEnabled;            // false면 조작 비활성화함.
 
 	/** 소유자가 살아 있는 동안만 항목 유지함. */
@@ -98,6 +100,7 @@ public:
 	/** 버튼 동작이나 순환 조작 실행함. */
 	UFUNCTION(BlueprintCallable, Category = "MR|Tuning", meta=(ToolTip="Runs an Action row, or steps a Stepper row by Direction (+1 / -1).")) bool InvokeTunable(FName Id, float Direction = 1.0f);
 	UFUNCTION(BlueprintCallable, Category = "MR|Tuning") FString GetTunableText(FName Id) const;
+	UFUNCTION(BlueprintCallable, Category = "MR|Tuning", meta=(ToolTip="Types into an Entry row. Run InvokeTunable to save it.")) bool SetTunableText(FName Id, const FString& Text);
 	UFUNCTION(BlueprintPure, Category = "MR|Tuning") FString GetTuningFilePath() const;
 
 private:

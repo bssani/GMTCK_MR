@@ -208,4 +208,44 @@ bool FXRRecordGazeTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("The eye tracker is noted"), Session->GetBoolField(TEXT("eye_tracker")));
 	return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FXRRecordTaskTest, "VRProjectKit.Record.Tasks",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FXRRecordTaskTest::RunTest(const FString& Parameters)
+{
+	FXRRecordFixture F;
+	TestFalse(TEXT("No task without a recording"), F.Record->StartTask(TEXT("A")) || F.Record->AddComment(TEXT("A"), TEXT("x")));
+	F.Record->StartRecording(3);
+	const FString Folder = F.Record->GetFolder();
+	TestFalse(TEXT("A task needs a name"), F.Record->StartTask(FString()));
+	TestFalse(TEXT("No end without a start"), F.Record->EndTask());
+	TestFalse(TEXT("No rating before the task"), F.Record->RateTask(TEXT("A"), 4));
+	TestTrue(TEXT("It starts"), F.Record->StartTask(TEXT("A")));
+	TestFalse(TEXT("Only one task runs at a time"), F.Record->StartTask(TEXT("B")));
+	TestFalse(TEXT("No rating while it runs"), F.Record->RateTask(TEXT("A"), 4));
+	FPlatformProcess::Sleep(0.05f);
+	TestTrue(TEXT("The running time counts up"), F.Record->GetTask(TEXT("A")).Seconds >= 0.04f);
+	TestTrue(TEXT("It ends"), F.Record->EndTask());
+	const float Seconds = F.Record->GetTask(TEXT("A")).Seconds;
+	FPlatformProcess::Sleep(0.02f);
+	TestEqual(TEXT("The time stops with the task"), F.Record->GetTask(TEXT("A")).Seconds, Seconds);
+	TestFalse(TEXT("Ratings outside the scale are refused"), F.Record->RateTask(TEXT("A"), 0) || F.Record->RateTask(TEXT("A"), 8));
+	TestTrue(TEXT("Rating"), F.Record->RateTask(TEXT("A"), 7));
+	TestFalse(TEXT("A blank comment is not saved"), F.Record->AddComment(TEXT("A"), TEXT("  ")));
+	F.Record->StartTask(TEXT("A"));
+	TestEqual(TEXT("A new attempt has no rating yet"), F.Record->GetTask(TEXT("A")).Rating, 0);
+	// 과제 도중에 앱을 닫음.
+	F.ShutDown();
+
+	const TArray<FString> Events = FXRRecordFixture::Lines(Folder, TEXT("events.csv"));
+	if (TestEqual(TEXT("Rows"), Events.Num(), 7))
+	{
+		TestTrue(TEXT("Start"), Events[2].EndsWith(TEXT(",task_start,A,1.0000,0.000,0.000,0.000,")));
+		TestEqual(TEXT("The end carries the seconds"), FCString::Atof(*XRRecordCell(Events, 3, TEXT("value"))), Seconds, 0.001f);
+		TestTrue(TEXT("Rating row"), Events[4].EndsWith(TEXT(",rating,A,7.0000,0.000,0.000,0.000,attempt=1 scale=1-7")));
+		TestTrue(TEXT("Quitting ends the task"), Events[6].Contains(TEXT(",task_end,A,")) && Events[6].EndsWith(TEXT("attempt=2 reason=stop")));
+	}
+	TestTrue(TEXT("The session is complete"), FXRRecordFixture::Session(Folder)->GetBoolField(TEXT("complete")));
+	return true;
+}
 #endif

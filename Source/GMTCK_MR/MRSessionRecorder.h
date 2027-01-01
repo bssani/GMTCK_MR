@@ -15,7 +15,7 @@ class UMRSubsystem;
 class UXRRecordSubsystem;
 struct FXRRecordFrame;
 
-UCLASS()
+UCLASS(Config=Game)
 class GMTCK_MR_API UMRSessionRecorder : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
@@ -23,8 +23,16 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
+	/** 과제 이름. 파일에도 이 이름으로 남음. 비우면 Task 1~5. */
+	UPROPERTY(Config) TArray<FString> Tasks;
+
 private:
 	void RegisterRows();
+	void RegisterTaskRows();
+	const FString& Task() const { return TaskNames[SelectedTask]; }
+	FText GetTaskStatus() const;
+	/** 저장 버튼을 누르지 않은 의견도 다음 과제나 다음 사람에게 넘어가기 전에 남김. */
+	void SaveComment();
 	void HandleGather(const UWorld& World, FXRRecordFrame& Frame);
 	void HandleStarted();
 	void HandleStopping();
@@ -54,4 +62,7 @@ private:
 	TSet<int32> VisibleMarkers;
 	int32 RecordedSession = 0;
 	int32 Participant = 1;
+	TArray<FString> TaskNames;
+	int32 SelectedTask = 0;
+	FString Comment;
 };

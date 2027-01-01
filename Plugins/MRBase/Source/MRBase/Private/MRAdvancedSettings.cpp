@@ -5,6 +5,7 @@
 namespace
 {
 	// 등록 메타데이터의 문구 원본. 시안 SETTINGS 순서를 유지함.
+	// entry는 설정이 아니라 참가자마다 넣는 값임. 바뀐 설정으로 세지 않고 초기화하지 않음.
 	const FMRAdvancedRow MRAdvancedRows[] = {
 		{TEXT("MR.StartInMR"), TEXT("MR"), TEXT("Startup"), TEXT("Start in MR"), TEXT("Switch to MR as soon as the headset session is running."), TEXT(""), TEXT("toggle"), TEXT("")},
 		{TEXT("Depth.Test"), TEXT("MR"), TEXT("Real objects"), TEXT("Real objects in front of the car"), TEXT("Hands and nearby real objects cover the virtual car instead of disappearing behind it. Leave off when Occlusion is on in Varjo Base."), TEXT(""), TEXT("toggle"), TEXT("")},
@@ -38,9 +39,15 @@ namespace
 		{TEXT("Vehicle.ResetGroupAlignment"), TEXT("Calibration"), TEXT("Marker layout"), TEXT("Delete saved alignment for {0}"), TEXT("Affects every vehicle in the group. The second click must come within 5 seconds."), TEXT(""), TEXT("action"), TEXT("")},
 		// 기록 기능은 플러그인 밖에서 등록함. 없으면 이 행들도 보이지 않음.
 		{TEXT("Record.Status"), TEXT("Diagnostics"), TEXT("Session recording"), TEXT("Recording"), TEXT("Gaze and hands show how much of the session they were tracked."), TEXT(""), TEXT("readout"), TEXT("")},
-		{TEXT("Record.Participant"), TEXT("Diagnostics"), TEXT("Session recording"), TEXT("Participant number"), TEXT("Saved instead of a name. Set it before you start. Not remembered after a restart."), TEXT(""), TEXT("number"), TEXT("")},
+		{TEXT("Record.Participant"), TEXT("Diagnostics"), TEXT("Session recording"), TEXT("Participant number"), TEXT("Saved instead of a name. Set it before you start. Not remembered after a restart."), TEXT(""), TEXT("entry"), TEXT("")},
 		{TEXT("Record.Start"), TEXT("Diagnostics"), TEXT("Session recording"), TEXT("Start recording"), TEXT("Saves head, gaze, hands, car position and alignment errors until you stop. Measured reference points are included."), TEXT(""), TEXT("action"), TEXT("")},
 		{TEXT("Record.Stop"), TEXT("Diagnostics"), TEXT("Session recording"), TEXT("Stop recording"), TEXT(""), TEXT(""), TEXT("action"), TEXT("")},
+		{TEXT("Record.Task"), TEXT("Diagnostics"), TEXT("Tasks and ratings"), TEXT("Task"), TEXT("The rows below are for this task. Locked while the task is running."), TEXT(""), TEXT("entry"), TEXT("")},
+		{TEXT("Record.TaskStatus"), TEXT("Diagnostics"), TEXT("Tasks and ratings"), TEXT("Progress"), TEXT(""), TEXT(""), TEXT("readout"), TEXT("")},
+		{TEXT("Record.TaskStart"), TEXT("Diagnostics"), TEXT("Tasks and ratings"), TEXT("Start task"), TEXT("Press when the participant begins. Needs a running recording. Starting the same task again counts as another attempt."), TEXT(""), TEXT("action"), TEXT("")},
+		{TEXT("Record.TaskEnd"), TEXT("Diagnostics"), TEXT("Tasks and ratings"), TEXT("End task"), TEXT(""), TEXT(""), TEXT("action"), TEXT("")},
+		{TEXT("Record.Rating"), TEXT("Diagnostics"), TEXT("Tasks and ratings"), TEXT("How easy was this task?"), TEXT("Ask after the task ends. 1 is very difficult, 7 is very easy. Press another number to correct it."), TEXT(""), TEXT("entry"), TEXT("")},
+		{TEXT("Record.Comment"), TEXT("Diagnostics"), TEXT("Tasks and ratings"), TEXT("Comment"), TEXT("What the participant said about this task. Do not write names. Enter also saves it."), TEXT(""), TEXT("entry"), TEXT("")},
 		{TEXT("Diagnostics.HandSkeleton"), TEXT("Diagnostics"), TEXT("Overlays"), TEXT("Hand skeleton"), TEXT("Draw tracked hand joints."), TEXT(""), TEXT("toggle"), TEXT("")},
 		{TEXT("Diagnostics.MarkerLabels"), TEXT("Diagnostics"), TEXT("Overlays"), TEXT("Marker axes and labels"), TEXT("Draw each marker's axes and ID where the headset sees it."), TEXT(""), TEXT("toggle"), TEXT("")},
 		{TEXT("Hands.RightTip"), TEXT("Diagnostics"), TEXT("Hand alignment"), TEXT("Right index tip"), TEXT(""), TEXT(""), TEXT("readout"), TEXT("")},
@@ -81,7 +88,7 @@ int32 MRAdvancedSettings::ChangedCount(const UMRTuningSubsystem* Tuning, const F
 	{
 		if (!Row->Get || Row->Kind == EMRTunableKind::Readout || Row->Kind == EMRTunableKind::Action) { continue; }
 		for (const FMRAdvancedRow& Spec : Rows())
-		{ if (Row->Id == Spec.Id && (Tab.IsEmpty() || Tab == Spec.Tab) && !FMath::IsNearlyEqual(Row->Get(), Row->Default)) { ++Count; break; } }
+		{ if (Row->Id == Spec.Id && FString(Spec.Type) != TEXT("entry") && (Tab.IsEmpty() || Tab == Spec.Tab) && !FMath::IsNearlyEqual(Row->Get(), Row->Default)) { ++Count; break; } }
 	}
 	return Count;
 }
@@ -89,5 +96,5 @@ void MRAdvancedSettings::ResetTab(UMRTuningSubsystem* Tuning, const FString& Tab
 {
 	if (!Tuning) { return; }
 	for (const FMRAdvancedRow& Spec : Rows())
-	{ if (Tab == Spec.Tab && FString(Spec.Type) != TEXT("readout") && FString(Spec.Type) != TEXT("action")) { Tuning->ResetToDefault(Spec.Id); } }
+	{ if (Tab == Spec.Tab && FString(Spec.Type) != TEXT("readout") && FString(Spec.Type) != TEXT("action") && FString(Spec.Type) != TEXT("entry")) { Tuning->ResetToDefault(Spec.Id); } }
 }

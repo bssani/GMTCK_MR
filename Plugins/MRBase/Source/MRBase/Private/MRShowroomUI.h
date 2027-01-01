@@ -34,6 +34,18 @@ namespace MRShowroomUI
 			.SetPressed(FSlateRoundedBoxBrush(ShowroomColor(91,140,255),6.f)).SetNormalForeground(ShowroomColor(11,15,23)).SetHoveredForeground(ShowroomColor(11,15,23)).SetPressedForeground(ShowroomColor(11,15,23));
 		return bPrimary ? &Primary : &Plain;
 	}
+	inline const FEditableTextBoxStyle* EntryStyle()
+	{
+		static const FEditableTextBoxStyle Style = FEditableTextBoxStyle(FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox"))
+			.SetBackgroundImageNormal(FSlateRoundedBoxBrush(ShowroomColor(28,37,52),5.f,ShowroomColor(102,116,138),1.f))
+			.SetBackgroundImageHovered(FSlateRoundedBoxBrush(ShowroomColor(28,37,52),5.f,ShowroomColor(102,116,138),1.f))
+			.SetBackgroundImageFocused(FSlateRoundedBoxBrush(ShowroomColor(28,37,52),5.f,ShowroomColor(91,140,255),1.f))
+			.SetBackgroundImageReadOnly(FSlateRoundedBoxBrush(FLinearColor::Transparent,5.f,ShowroomColor(46,58,78),1.f))
+			.SetBackgroundColor(FLinearColor::White)
+			.SetForegroundColor(MRPanelUI::InkColor()).SetFocusedForegroundColor(MRPanelUI::InkColor()).SetReadOnlyForegroundColor(MRPanelUI::ReadoutColor())
+			.SetPadding(FMargin(8.f,10.f));
+		return &Style;
+	}
 	inline TSharedRef<STextBlock> Text(TAttribute<FText> Value, float Px = 15.f, int32 Weight = 400, FLinearColor Color = MRPanelUI::InkColor())
 	{
 		return SNew(STextBlock).Text(Value).Font(MRPanelUI::CSSFont(Px,Weight)).ColorAndOpacity(Color).AutoWrapText(true);

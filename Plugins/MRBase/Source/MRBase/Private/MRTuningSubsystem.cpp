@@ -195,7 +195,7 @@ bool UMRTuningSubsystem::InvokeTunable(FName Id, float Direction)
 	{
 		return false;
 	}
-	if (Tunable->Kind == EMRTunableKind::Action && Tunable->Invoke)
+	if ((Tunable->Kind == EMRTunableKind::Action || Tunable->Kind == EMRTunableKind::Entry) && Tunable->Invoke)
 	{
 		Tunable->Invoke();
 		return true;
@@ -220,6 +220,14 @@ FString UMRTuningSubsystem::GetTunableText(FName Id) const
 		return Tunable->Text().ToString();
 	}
 	return Tunable->Get ? FString::SanitizeFloat(Tunable->Get()) : FString();
+}
+
+bool UMRTuningSubsystem::SetTunableText(FName Id, const FString& Text)
+{
+	const FMRTunable* Tunable = Find(Id);
+	if (!Tunable || !Tunable->SetText) { return false; }
+	Tunable->SetText(Text);
+	return true;
 }
 
 FString UMRTuningSubsystem::GetTuningFilePath() const

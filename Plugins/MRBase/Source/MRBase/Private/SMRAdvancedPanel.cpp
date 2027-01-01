@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Input/SSlider.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 using namespace MRShowroomUI;
 namespace
@@ -64,7 +65,7 @@ TSharedRef<SWidget> SMRAdvancedPanel::Row(const FMRAdvancedRow& Spec,const FMRTu
 	const auto Weak=Tuning;const FName Id=T.Id;
 	auto Get=[Weak,Id]{return Weak.IsValid()?Weak->GetTunableValue(Id):0.f;};
 	auto Apply=[Weak,Id](float Value,bool Save){if(Weak.IsValid()){Weak->ApplyValue(Id,Value,Save);}};
-	const bool Setting=T.Kind!=EMRTunableKind::Readout && T.Kind!=EMRTunableKind::Action;
+	const bool Setting=T.Kind!=EMRTunableKind::Readout && T.Kind!=EMRTunableKind::Action && FString(Spec.Type)!=TEXT("entry");
 	auto Enabled=[Weak,Spec]{return Spec.Requires.IsNone() || (Weak.IsValid() && Weak->GetTunableValue(Spec.Requires)>0.5f);};
 	TSharedRef<SVerticalBox> V=SNew(SVerticalBox);
 	TSharedRef<SHorizontalBox> Top=SNew(SHorizontalBox);
@@ -108,9 +109,26 @@ TSharedRef<SWidget> SMRAdvancedPanel::Row(const FMRAdvancedRow& Spec,const FMRTu
 	else if(T.Kind==EMRTunableKind::Choice || Id=="MR.ViewOffset")
 	{
 		TSharedRef<SWrapBox> Options=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,8));
-		for(int I=0;I<T.Options.Num();++I){Options->AddSlot()[SelectAction(T.Options[I],[Apply,I]{Apply(static_cast<float>(I),true);},TAttribute<bool>::CreateLambda([Get,I]{return FMath::RoundToInt(Get())==I;}),TAttribute<bool>::CreateLambda(Enabled))];}
+		for(int I=0;I<T.Options.Num();++I){Options->AddSlot()[SelectAction(T.Options[I],[Apply,I]{Apply(static_cast<float>(I),true);},TAttribute<bool>::CreateLambda([Get,I]{return FMath::RoundToInt(Get())==I;}),TAttribute<bool>::CreateLambda([Enabled,Weak,Id]{return Enabled() && Weak.IsValid() && Weak->IsTunableEnabled(Id);}))];}
 		// 긴 선택지도 창의 폭 안에서 줄바꿈함.
 		V->AddSlot().AutoHeight().Padding(0,0,0,8)[Top];Top=SNew(SHorizontalBox);C=Options;
+	}
+	else if(T.Kind==EMRTunableKind::Entry)
+	{
+		auto Usable=[Weak,Id]{return Weak.IsValid() && Weak->IsTunableEnabled(Id);};
+		// 다음 과제의 의견까지 저장된 것으로 보이지 않게 잠깐만 표시함.
+		const TSharedRef<double> SavedUntil=MakeShared<double>(0.0);
+		auto Write=[SavedUntil,Weak,Id](const FText& Value){if(Weak.IsValid()){Weak->SetTunableText(Id,Value.ToString());}if(!Value.IsEmpty()){*SavedUntil=0.0;}};
+		auto Save=[SavedUntil,Weak,Id]{if(Weak.IsValid() && !Weak->GetTunableText(Id).TrimStartAndEnd().IsEmpty() && Weak->InvokeTunable(Id) && Weak->GetTunableText(Id).IsEmpty()){*SavedUntil=FPlatformTime::Seconds()+3.0;}};
+		V->AddSlot().AutoHeight().Padding(0,0,0,8)[SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1)[Top]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Text(TAttribute<FText>::CreateLambda([SavedUntil]{return FText::FromString(FPlatformTime::Seconds()<*SavedUntil?TEXT("Saved"):TEXT(""));}),12,400,ShowroomColor(60,194,133))]];
+		// 조합 중인 한글까지 받도록 포커스를 잃을 때도 다시 씀.
+		Top=SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0,0,8,0)[SNew(SEditableTextBox).Style(EntryStyle()).Font(MRPanelUI::CSSFont(15)).IsEnabled_Lambda(Usable)
+			.Text_Lambda([Weak,Id]{return FText::FromString(Weak.IsValid()?Weak->GetTunableText(Id):FString());})
+			.OnTextChanged_Lambda(Write).OnTextCommitted_Lambda([Write,Save](const FText& Value,ETextCommit::Type How){Write(Value);if(How==ETextCommit::OnEnter){Save();}})]
+		+ SHorizontalBox::Slot().AutoWidth()[Action(FText::FromString(TEXT("Save")),Save,TAttribute<bool>::CreateLambda(Usable))];
 	}
 	else if(FString(Spec.Type)==TEXT("range"))
 	{
@@ -125,7 +143,7 @@ TSharedRef<SWidget> SMRAdvancedPanel::Row(const FMRAdvancedRow& Spec,const FMRTu
 			.OnValueChanged_Lambda([Apply](float Value){Apply(Value,false);}).OnValueCommitted_Lambda([Apply](float Value,ETextCommit::Type){Apply(Value,true);}).OnEndSliderMovement_Lambda([Apply](float Value){Apply(Value,true);})]]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8,0)[Text(T.Unit,12,400,MRPanelUI::ReadoutColor())];
 	}
-	if(T.Kind==EMRTunableKind::Choice || Id=="MR.ViewOffset"){Top->AddSlot().FillWidth(1)[C];}else{Top->AddSlot().AutoWidth().VAlign(VAlign_Center)[C];}
+	if(T.Kind==EMRTunableKind::Choice || Id=="MR.ViewOffset"){Top->AddSlot().FillWidth(1)[C];}else if(T.Kind!=EMRTunableKind::Entry){Top->AddSlot().AutoWidth().VAlign(VAlign_Center)[C];}
 	V->AddSlot().AutoHeight()[Top];
 	if(Setting)
 	{
