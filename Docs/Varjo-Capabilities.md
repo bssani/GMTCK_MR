@@ -182,6 +182,11 @@
 - ⚠️ **환경 민감**: *"requires controlled environment and lighting. **All shadows and reflections are bad**, constant lighting is good"*
 - 지원: Native SDK / Unity XR Plugin / **Varjo Base(간이 UI)**. → **Unreal은 Base 경유만**
 - Blend Control Mask API가 이전의 experimental Chroma Key Masking API를 deprecate함
+- **XR-4는 Varjo Base Pro(또는 2025-03-25 전에 산 기기의 Legacy) 라이선스가 필요하다**(2027-01-01 원문 확인). Pro features 표: *"Chroma key in Varjo Base can be used with all APIs if the headset has an activated Varjo Base Pro license."* 이전 판의 "Standard 포함"은 틀렸다
+- 켜는 곳: Varjo Base > Settings > Mixed reality > Mixed reality effects > Chroma key. 프로젝트에는 켜거나 조절하는 코드가 없다. 플러그인에도 API가 없다
+- 색은 초록이나 파랑. *"black, white, or gray will not work"*. 주름과 그림자를 없애고, 카메라 자동 노출·화이트밸런스·ISO를 고정한다
+- **좋아지는 것은 가림이지 정렬이 아니다.** 손·컵·사람이 마커나 지연 없이 가상 차량 앞에 보인다. 가상 차량이 실물과 맞는 정도는 마커 보정이 정한다
+- 미확인: Unreal 앱의 알파·`PP_MR` 마스크(§4-1)와 같이 켰을 때의 결과. 공식 문서에 없어 헤드셋으로 봐야 한다(`not-tested`)
 
 ### 4-4. Masking으로 하는 occlusion (depth와 별개)
 `get-started/mixed-reality`: 실물이 가상을 가리게 하려면 **실물의 1:1 스케일 모델**을 만들어 투명하게 정렬한다. → depth estimation 없이도 occlusion이 되는 경로. 정렬은 마커/트래커/수동.
@@ -247,7 +252,8 @@
 - 큰 오브젝트/여러 각도에선 **마커 여러 개가 정확도 향상**
 
 ### 5-6. 미해결
-- **마커 ID 전체 범위 / object vs environment 대역 규칙**: Varjo 문서에 없음. 플러그인도 markerId만 다루고 구분 로직 없음. → **MRBase가 직접 정의해야 함**
+- **마커 번호마다 크기가 정해져 있다**(2027-01-01 공식 Object 인쇄본 PDF로 확인): 100~199 = 25 mm, 200~299 = 50 mm, 300~399 = 150 mm. 다른 크기로 줄이거나 늘려 인쇄하지 않는다
+- 용도별(차량 보정·움직이는 물체) 번호 규칙은 Varjo에 없다. 플러그인도 markerId만 다룬다. → **MRBase가 직접 정의해야 함**
 - **동시 추적 가능 개수**: 문서에 없음. 플러그인은 TMap이라 무제한. → **실측 필요**
 
 ---
@@ -513,7 +519,8 @@ matte white 선호 / 거울·유리·광택 회피 / **검고 어두운 재질 �
 |---|---|
 | **Varjo Markers** | Hand occlusion / People occlusion(Beta) |
 | **Depth occlusion** | **Masking in Varjo Base** |
-| **Chroma key** | **Environment cubemap for HDR lighting** |
+| | **Chroma key** (2027-01-01 정정, §4-3) |
+| | **Environment cubemap for HDR lighting** |
 | Autofocus cameras | **Programmatic control for camera settings** |
 | | **Multi-app support** |
 | | Video pass-through data stream / Video post-process shader |
