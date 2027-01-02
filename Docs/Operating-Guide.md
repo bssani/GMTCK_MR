@@ -564,12 +564,14 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 - `Save`를 누르지 않은 의견도 다른 과제를 고르거나, 과제를 시작하거나, 기록을 끝낼 때 저장된다.
 - 과제 도중에 기록을 끝내면 과제도 같이 끝나고 `reason=stop`으로 남는다.
 
-과제 이름은 `Config/DefaultGame.ini`에 적고 앱을 다시 켠다. 적지 않으면 `Task 1`~`Task 5`다. 프로그램 전용 이름은 그 프로젝트 브랜치에만 둔다. **평가를 시작한 뒤에는 이름을 바꾸지 않는다.** 파일에서 다른 과제가 된다.
+과제 이름은 `Config/DefaultGame.ini`에 있다. 지금은 표적 다섯 개 만지기(`Touch five targets`)와 보이는 숫자 읽기(`Read the numbers`)다(사용자 2027-01-02). **VR 프로젝트(VRProjectKit)와 글자까지 같아야 한다.** 다르면 보고서가 다른 과제로 본다. 평가를 시작한 뒤에도 바꾸지 않는다.
+
+바꿨으면 앱을 다시 켠다. 모두 지우면 `Task 1`~`Task 5`가 된다. 프로그램 전용 이름은 그 프로젝트 브랜치에만 둔다.
 
 ```ini
 [/Script/GMTCK_MR.MRSessionRecorder]
-+Tasks="Reach the cup holder"
-+Tasks="Open the door"
++Tasks="Touch five targets"
++Tasks="Read the numbers"
 ```
 
 결과는 프로젝트의 `Saved/XRRecord/P012_날짜-시각/`에 세션마다 새 폴더로 생긴다. Git에는 올라가지 않는다.
