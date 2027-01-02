@@ -32,13 +32,7 @@ protected:
 private:
 	void Apply();
 
-	struct FLamp
-	{
-		TWeakObjectPtr<ULightComponent> Light;
-		/** Blueprint에 넣은 밝기. 100%일 때의 값임. */
-		float Intensity = 0.f;
-	};
-	TArray<FLamp> Lamps;
+	TArray<TWeakObjectPtr<ULightComponent>> Lamps;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Strip;
 	UPROPERTY(Transient) TObjectPtr<UMRInfotainmentSubsystem> Infotainment;
 };

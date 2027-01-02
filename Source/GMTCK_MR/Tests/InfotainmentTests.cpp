@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/TextureLightProfile.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
 #include "HAL/FileManager.h"
@@ -150,7 +151,14 @@ bool FInfotainmentLightTest::RunTest(const FString& Parameters)
 	UPointLightComponent* Exposure = Add(NewObject<UPointLightComponent>(Car), true);
 	Exposure->SetIntensityUnits(ELightUnits::EV);
 	Exposure->SetIntensity(3.f);
-	const float ExposureFull = Exposure->ComputeLightBrightness();
+	// IES 밝기를 쓰는 조명은 Intensity를 무시함.
+	UPointLightComponent* Profile = Add(NewObject<UPointLightComponent>(Car), true);
+	Profile->IESTexture = NewObject<UTextureLightProfile>(Car);
+	Profile->IESTexture->Brightness = 500.f;
+	Profile->IESTexture->TextureMultiplier = 1.f;
+	Profile->bUseIESBrightness = true;
+	// 빨강만 켜므로 R이 실제로 나가는 밝기임.
+	const auto Output = [](const ULightComponent* Light) { return Light->GetColoredLightBrightness().R / Light->ComputeLightBrightness(); };
 	FMRAmbientLight Red;
 	Red.Color = FColor::Red;
 	Red.Brightness = 50;
@@ -158,10 +166,15 @@ bool FInfotainmentLightTest::RunTest(const FString& Parameters)
 
 	UMRAmbientLightComponent* Ambient = NewObject<UMRAmbientLightComponent>(Car);
 	Ambient->RegisterComponent();
-	TestEqual(TEXT("A car that comes later gets the chosen color"), Lamp->GetLightColor(), FLinearColor(FColor::Red));
-	TestEqual(TEXT("Percent of the intensity in the Blueprint"), Lamp->Intensity, 100.f);
-	TestEqual(TEXT("Lights without the tag stay"), Other->Intensity, 200.f);
-	TestEqual(TEXT("Half of a light in EV"), Exposure->ComputeLightBrightness() / ExposureFull, 0.5f, 0.001f);
+	TestTrue(TEXT("A car that comes later gets the chosen color"), Lamp->GetLightColor().R > 0.f && Lamp->GetLightColor().G == 0.f && Lamp->GetLightColor().B == 0.f);
+	TestTrue(TEXT("Lights without the tag stay"), Other->GetLightColor() == FLinearColor::White && Other->Intensity == 200.f);
+	const UPointLightComponent* Followers[] = { Lamp, Exposure, Profile };
+	const auto TestLevel = [&](const TCHAR* What, float Level)
+	{
+		for (const UPointLightComponent* Light : Followers) { TestEqual(FString::Printf(TEXT("%s, %s"), What, *Light->GetName()), Output(Light), Level, 0.005f); }
+		TestTrue(TEXT("The intensity in the Blueprint is kept"), Lamp->Intensity == 200.f && Exposure->Intensity == 3.f);
+	};
+	TestLevel(TEXT("Half"), 0.5f);
 
 	FLinearColor Glow;
 	const UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Strip->GetMaterial(0));
@@ -170,13 +183,13 @@ bool FInfotainmentLightTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("The material has the Color parameter"), Material->Parent->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Color")), Glow));
 		TestTrue(TEXT("Strip glows at half"), Material->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Color")), Glow) && FMath::IsNearlyEqual(Glow.R, Ambient->StripGlow * 0.5f) && Glow.R > 0.f && Glow.G == 0.f);
 		Test.Link->HandleMessage(TEXT("{\"type\":\"ambient\",\"brightness\":100}"));
-		TestEqual(TEXT("Full brightness"), Lamp->Intensity, 200.f);
+		TestLevel(TEXT("Full"), 1.f);
 		Test.Link->HandleMessage(TEXT("{\"type\":\"ambient\",\"on\":false}"));
-		TestEqual(TEXT("Lamp off"), Lamp->Intensity, 0.f);
-		TestEqual(TEXT("A light in EV is off"), Exposure->ComputeLightBrightness() / ExposureFull, 0.f, 0.00001f);
+		TestLevel(TEXT("Off"), 0.f);
+		for (const UPointLightComponent* Light : Followers) { TestTrue(TEXT("Completely off"), Light->GetColoredLightBrightness() == FLinearColor(0.f, 0.f, 0.f, Light->GetColoredLightBrightness().A)); }
 		TestTrue(TEXT("Strip off"), Material->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Color")), Glow) && Glow.R == 0.f);
 		Test.Link->HandleMessage(TEXT("{\"type\":\"ambient\",\"on\":true}"));
-		TestEqual(TEXT("Back to the same brightness"), Lamp->Intensity, 200.f);
+		TestLevel(TEXT("On again"), 1.f);
 	}
 	// 내린 차가 알림을 받지 않음.
 	Car->Destroy();
@@ -205,7 +218,7 @@ bool FInfotainmentExampleTest::RunTest(const FString& Parameters)
 		if (const UPointLightComponent* Lamp = Cast<UPointLightComponent>(Part))
 		{
 			++Lamps;
-			TestTrue(Lamp->GetName() + TEXT(" follows the screen"), Lamp->GetLightColor() == FLinearColor(FColor::Green) && Lamp->Intensity > 0.f);
+			TestTrue(Lamp->GetName() + TEXT(" follows the screen"), Lamp->GetLightColor().G > 0.f && Lamp->GetLightColor().R == 0.f && Lamp->Intensity > 0.f);
 		}
 		else if (const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Part); Mesh && Mesh->GetName().StartsWith(TEXT("Strip")))
 		{
@@ -232,7 +245,8 @@ bool FInfotainmentExampleTest::RunTest(const FString& Parameters)
 }
 
 // 실제 소켓으로 붙음. 포트를 여닫고 기다려야 해서 여러 프레임에 걸쳐 돎.
-struct FInfotainmentSocketState
+// 엔진이 소켓을 더 오래 갖고 있어, 시험이 끝난 뒤에 온 알림은 버려야 함.
+struct FInfotainmentSocketState : TSharedFromThis<FInfotainmentSocketState>
 {
 	TUniquePtr<FInfotainmentWorld> App, Second;
 	TSharedPtr<IWebSocket> Screen, Stranger;
@@ -254,13 +268,13 @@ struct FInfotainmentSocketState
 		// 엔진 클라이언트는 스스로 http://127.0.0.1을 출처로 보냄.
 		Screen = Connect({});
 		// 엔진 서버는 글자도 이진 형식으로 보냄.
-		Screen->OnRawMessage().AddLambda([this](const void* Data, SIZE_T Size, SIZE_T Left)
+		Screen->OnRawMessage().AddSPLambda(this, [this](const void* Data, SIZE_T Size, SIZE_T Left)
 		{
 			const FUTF8ToTCHAR Text(static_cast<const ANSICHAR*>(Data), static_cast<int32>(Size));
 			Answers.Add(FString::ConstructFromPtrSize(Text.Get(), Text.Length()));
 		});
-		Screen->OnClosed().AddLambda([this](int32, const FString&, bool) { bClosed = true; });
-		Screen->OnConnectionError().AddLambda([this](const FString&) { bClosed = true; });
+		Screen->OnClosed().AddSPLambda(this, [this](int32, const FString&, bool) { bClosed = true; });
+		Screen->OnConnectionError().AddSPLambda(this, [this](const FString&) { bClosed = true; });
 		Screen->Connect();
 	}
 };
@@ -289,9 +303,9 @@ bool FInfotainmentSocketSteps::Update()
 		if (!Link->IsOpen()) { return false; }
 		S.ConnectScreen();
 		S.Stranger = S.Connect({ { TEXT("Origin"), TEXT("https://example.com") } });
-		S.Stranger->OnConnected().AddLambda([&S] { S.bStrangerIn = true; });
-		S.Stranger->OnConnectionError().AddLambda([&S](const FString&) { S.bStrangerRefused = true; });
-		S.Stranger->OnClosed().AddLambda([&S](int32, const FString&, bool) { S.bStrangerRefused = true; });
+		S.Stranger->OnConnected().AddSPLambda(&S, [&S] { S.bStrangerIn = true; });
+		S.Stranger->OnConnectionError().AddSPLambda(&S, [&S](const FString&) { S.bStrangerRefused = true; });
+		S.Stranger->OnClosed().AddSPLambda(&S, [&S](int32, const FString&, bool) { S.bStrangerRefused = true; });
 		S.Stranger->Connect();
 		return Next();
 	case 2:
