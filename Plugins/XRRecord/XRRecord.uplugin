@@ -3,9 +3,9 @@
   "Version": 1,
   "VersionName": "0.1.0",
   "FriendlyName": "XR Record",
-  "Description": "Saves what a person did in a session as CSV files. Shared by VR and MR projects. Works with any headset plugin",
+  "Description": "Saves what a person did in a session as CSV files, and shows the targets and number cards of an evaluation. Shared by VR and MR projects. Works with any headset plugin",
   "Category": "Virtual Reality",
-  "CanContainContent": false,
+  "CanContainContent": true,
   "Modules": [{"Name": "XRRecord", "Type": "Runtime", "LoadingPhase": "Default"}],
   "Plugins": [{"Name": "OpenXR", "Enabled": true}]
 }

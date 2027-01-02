@@ -437,6 +437,17 @@ base station 추적은 원점이 base station에 묶여 있어서, inside-out보
 - [ ] `Scripts/SessionReport.bat`을 더블클릭한다. 방금 한 과제의 시간·평점·의견이 맞는가. `Check before using`에 나온 것이 실제와 맞는가.
 - [ ] 헤드셋을 연결한 채 앱을 `-nohmd`로 켜서([Operating-Guide §3-8](Operating-Guide.md#실물과-비교하기)) 같은 번호로 같은 과제를 기록한다. `session.json`의 `headset`이 `none`인가. 보고서의 `Headset against the real buck`에 그 사람이 짝지어 나오는가.
 
+### 15-11. 평가용 표적과 숫자 카드 (`not-tested`)
+
+준비와 순서는 [Operating-Guide §3-9](Operating-Guide.md#3-9-평가용-표적과-숫자-카드)를 따른다.
+
+- [ ] `L_StudyMarks`에서 앉아서 앞을 보고 `E`를 누른다. 표적 5개와 카드 8장이 보이고 글자가 뒤집히지 않았는가.
+- [ ] 가려지지 않은 카드를 모두 읽을 수 있는가. 못 읽는 것이 있으면 그 카드의 거리와 `digit_cm`를 적는다. 가림이 아니라 해상도 때문이면 `digit_cm`를 키운다.
+- [ ] `Scripts/StudyMarks.bat`으로 인쇄한다(`Saved/StudyMarks.csv`가 있어야 한다). 첫 장의 선이 10 cm인가. 표적의 가장 큰 원이 지름 8 cm인가.
+- [ ] 인쇄한 표적 하나를 벅에 붙이고 차를 맞춘다. 가상 표적과 몇 mm 어긋나는가.
+- [ ] 그 표적을 손으로 만진다. 손이 보이는가. 외부 카메라 영상에서 닿은 자리를 0.5 cm 단위로 읽을 수 있는가.
+- [ ] 실물 카드를 뒤집지 않으면 가상 카드 옆으로 실물 숫자가 보이는가. 밤과 낮 노출에서 가상 카드의 밝기가 그대로인가.
+
 ## 아무 반응이 없는 키 (제거된 매핑)
 
 `G` 시선 점, `I` foveation 오버레이, `F` 손목 클릭, `C` 전체 마커 Dynamic 전환은 매핑에서 제거했다.

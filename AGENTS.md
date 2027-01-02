@@ -60,7 +60,7 @@ Varjo XR-4 MR로 실물(clay 모형·의자·박스) 위에 가상 차량을 겹
 
 ## 빌드·환경
 
-- UE 5.8(엔진 `C:\Program Files\Epic Games\UE_5.8`). 모듈: 프로젝트 `GMTCK_MR`, 플러그인 `MRBase`·`MRBaseEditor`, 공용 복사본 `XRHands`·`XRVehicle`, 세션 기록 `XRRecord`(원본이 이 리포에 있고 VR 프로젝트로 옮겨 쓸 수 있게 `MRBase`·Varjo에 의존하지 않는다).
+- UE 5.8(엔진 `C:\Program Files\Epic Games\UE_5.8`). 모듈: 프로젝트 `GMTCK_MR`, 플러그인 `MRBase`·`MRBaseEditor`, 공용 복사본 `XRHands`·`XRVehicle`, 세션 기록과 평가용 표적 `XRRecord`(원본이 이 리포에 있고 VR 프로젝트로 옮겨 쓸 수 있게 `MRBase`·Varjo에 의존하지 않는다).
 - 빌드: `Engine/Build/BatchFiles/Build.bat GMTCK_MREditor Win64 Development -Project=C:\Git\GMTCK_MR\GMTCK_MR.uproject -WaitMutex`. 작업 끝의 확인 빌드에는 `-DisableAdaptiveUnity`를 붙인다 — 평소 빌드는 git에서 바뀐 파일을 따로 컴파일해 unity 이름 충돌을 숨긴다.
 - 자동화 시험은 `MRBase.`·`GMTCK_MR.`·`VRProjectKit.`(공용 부품) 접두어 전체다. 명령은 [Agent-Workflow §2](Docs/Agent-Workflow.md#2-명령).
 - **에디터는 `.uasset`을 잠근다.** 빌드·브랜치 전환·머지 전에 Unreal Editor가 닫혀 있는지 본다. 에디터가 켜진 채 머지하다 실패하면 작업 트리가 반쯤 지워진다(2026-07-22).
