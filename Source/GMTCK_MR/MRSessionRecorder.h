@@ -33,6 +33,9 @@ private:
 	FText GetTaskStatus() const;
 	/** 저장 버튼을 누르지 않은 의견도 다음 과제나 다음 사람에게 넘어가기 전에 남김. */
 	void SaveComment();
+	/** 디스크가 차서 기록이 멈췄고 의견만 창에 남음. */
+	bool HasLostComment() const;
+	void DropComment();
 	void HandleGather(const UWorld& World, FXRRecordFrame& Frame);
 	void HandleStarted();
 	void HandleStopping();

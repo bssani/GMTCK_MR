@@ -169,7 +169,11 @@ bool FSessionFullDiskTest::RunTest(const FString& Parameters)
 {
 	AddExpectedError(TEXT("Recording stopped. Could not write files."), EAutomationExpectedErrorFlags::Contains, 1);
 	TStrongObjectPtr<UGameInstance> GI(NewObject<UGameInstance>(GEngine));
+	UMRSessionRecorder* Defaults = GetMutableDefault<UMRSessionRecorder>();
+	const TArray<FString> RealTasks = Defaults->Tasks;
+	Defaults->Tasks.Reset(); // Task 1~5
 	GI->InitializeStandalone();
+	Defaults->Tasks = RealTasks;
 	UWorld* World = GI->GetWorld();
 	UMRTuningSubsystem* Tuning = GI->GetSubsystem<UMRTuningSubsystem>();
 	UXRRecordSubsystem* Record = GI->GetSubsystem<UXRRecordSubsystem>();
@@ -186,19 +190,38 @@ bool FSessionFullDiskTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("nor is a rating, pressed twice"), Record->RateTask(Task, 3) || Record->RateTask(Task, 3));
 	Tuning->SetTunableValue("Record.Task", 1);
 	TestEqual(TEXT("The comment stays with its own task"), Tuning->GetTunableValue("Record.Task"), 0.f);
+	Tuning->InvokeTunable("Record.TaskStart");
+	TestTrue(TEXT("No next attempt, which would take the comment and hide the rating"), !Record->IsTaskRunning() && Record->GetTask(Task).Attempt == 1 && Record->GetTask(Task).Rating == 3);
 	TestFalse(TEXT("nor is the next start"), Record->StartTask(Task));
 	FWorldDelegates::OnWorldTickEnd.Broadcast(World, LEVELTICK_All, 0.01f);
 	TestFalse(TEXT("Recording stops"), Record->IsRecording());
 	TestTrue(TEXT("The operator is told"), Record->GetStatus().ToString().StartsWith(TEXT("Recording stopped.")));
 	TestFalse(TEXT("The task is not left running"), Record->IsTaskRunning() || Record->GetTask(Task).bRunning);
 
+	TestTrue(TEXT("also about the comment"), Tuning->GetTunableText("Record.TaskStatus").StartsWith(TEXT("The comment was not saved.")));
+	TestTrue(TEXT("which can still be selected and copied"), Tuning->IsTunableEnabled("Record.Comment"));
+
 	Record->bFailWritesForTest = false;
+	TestFalse(TEXT("The next recording would throw it away"), Tuning->IsTunableEnabled("Record.Start"));
+	Tuning->InvokeTunable("Record.Start");
+	Tuning->InvokeTunable("Record.Comment");
+	TestTrue(TEXT("so it does not start and the comment stays"), !Record->IsRecording() && Tuning->GetTunableText("Record.Comment") == TEXT("too far"));
+	Tuning->SetTunableText("Record.Comment", TEXT(" "));
+	TestTrue(TEXT("Emptied by the operator"), Tuning->IsTunableEnabled("Record.Start") && !Tuning->IsTunableEnabled("Record.Comment"));
+	TestEqual(TEXT("nothing is left to do"), Tuning->GetTunableText("Record.TaskStatus"), FString(TEXT("Not recording")));
 	Tuning->InvokeTunable("Record.Start");
 	TestTrue(TEXT("Recording works again once there is room"), Record->IsRecording() && Record->StartTask(Task));
-	TestEqual(TEXT("The next session starts without the old comment"), Tuning->GetTunableText("Record.Comment"), FString());
-	Record->StopRecording();
-	IFileManager::Get().DeleteDirectory(*Record->RootFolder, false, true);
+	TestEqual(TEXT("The next session starts with an empty box"), Tuning->GetTunableText("Record.Comment"), FString());
+
+	// 아무도 복사할 수 없게 되면 로그에 남김.
+	Record->bFailWritesForTest = true;
+	Tuning->SetTunableText("Record.Comment", TEXT("last words"));
+	AddExpectedMessage(TEXT("Last recording is incomplete. Could not write files."), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	AddExpectedMessage(TEXT("on \"Task 1\": last words"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	IFileManager& Files = IFileManager::Get();
+	const FString RootFolder = Record->RootFolder;
 	GI->Shutdown();
+	Files.DeleteDirectory(*RootFolder, false, true);
 	World->DestroyWorld(false);
 	GEngine->DestroyWorldContext(World);
 	return true;

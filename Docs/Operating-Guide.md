@@ -563,6 +563,7 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 - 같은 과제를 다시 시작하면 두 번째 시도(`attempt 2`)로 남는다. 앞의 기록은 지워지지 않는다.
 - `Save`를 누르지 않은 의견도 다른 과제를 고르거나, 과제를 시작하거나, 기록을 끝낼 때 저장된다.
 - 과제 도중에 기록을 끝내면 과제도 같이 끝나고 `reason=stop`으로 남는다.
+- 디스크가 가득 차면 기록이 멈춘다. 저장하지 못한 의견은 `Comment`에 남고 `Progress`에 `The comment was not saved.`가 나온다. 의견을 복사해 둔 뒤 칸을 비워야 다음 기록을 시작할 수 있다. 복사하지 않고 앱을 닫았으면 로그(`Saved/Logs`)에서 `Comment that was not saved`를 찾는다.
 
 과제 이름은 `Config/DefaultGame.ini`에 있다. 지금은 표적 다섯 개 만지기(`Touch five targets`)와 보이는 숫자 읽기(`Read the numbers`)다(사용자 2027-01-02). **VR 프로젝트(VRProjectKit)와 글자까지 같아야 한다.** 다르면 보고서가 다른 과제로 본다. 평가를 시작한 뒤에도 바꾸지 않는다.
 

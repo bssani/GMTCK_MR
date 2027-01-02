@@ -18,6 +18,8 @@
 #include "XRRecordSubsystem.h"
 #include "XRTrackingSystemBase.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogMRSessionRecorder, Log, All);
+
 void UMRSessionRecorder::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
@@ -47,6 +49,7 @@ void UMRSessionRecorder::Deinitialize()
 	if (Record)
 	{
 		Record->StopRecording();
+		DropComment();
 		Record->OnGather.RemoveAll(this);
 		Record->OnStarted.RemoveAll(this);
 		Record->OnStopping.RemoveAll(this);
@@ -90,8 +93,9 @@ void UMRSessionRecorder::RegisterRows()
 	Tuning->Register(MoveTemp(Number));
 
 	FMRTunable Start = Make("Record.Start", EMRTunableKind::Action);
-	Start.Invoke = [this] { Record->StartRecording(Participant); };
-	Start.IsEnabled = [this] { return !Record->IsRecording(); };
+	// 시작하면 의견 칸이 비므로, 저장하지 못한 의견을 먼저 옮겨 적게 함.
+	Start.Invoke = [this] { if (!HasLostComment()) { Record->StartRecording(Participant); } };
+	Start.IsEnabled = [this] { return !Record->IsRecording() && !HasLostComment(); };
 	Tuning->Register(MoveTemp(Start));
 
 	FMRTunable Stop = Make("Record.Stop", EMRTunableKind::Action);
@@ -132,7 +136,13 @@ void UMRSessionRecorder::RegisterTaskRows()
 	Tuning->Register(MoveTemp(Status));
 
 	FMRTunable Start = Make("Record.TaskStart", EMRTunableKind::Action);
-	Start.Invoke = [this] { SaveComment(); Record->StartTask(Task()); };
+	Start.Invoke = [this]
+	{
+		SaveComment();
+		// 쓰지 못한 의견이 다음 시도의 것으로 저장되지 않게 함.
+		if (!Comment.IsEmpty()) { return; }
+		Record->StartTask(Task());
+	};
 	Start.IsEnabled = [this] { return Record->IsRecording() && !Record->IsTaskRunning(); };
 	Tuning->Register(MoveTemp(Start));
 
@@ -153,12 +163,14 @@ void UMRSessionRecorder::RegisterTaskRows()
 	Said.Text = [this] { return FText::FromString(Comment); };
 	Said.SetText = [this](const FString& Value) { Comment = Value; };
 	Said.Invoke = [this] { SaveComment(); };
-	Said.IsEnabled = [this] { return Record->IsRecording(); };
+	// 꺼진 칸에서는 글자를 선택해 복사할 수 없음.
+	Said.IsEnabled = [this] { return Record->IsRecording() || HasLostComment(); };
 	Tuning->Register(MoveTemp(Said));
 }
 
 FText UMRSessionRecorder::GetTaskStatus() const
 {
+	if (HasLostComment()) { return FText::FromString(TEXT("The comment was not saved. Copy it, then empty the box.")); }
 	if (!Record->IsRecording()) { return FText::FromString(TEXT("Not recording")); }
 	const FXRRecordTask State = Record->GetTask(Task());
 	if (State.Attempt == 0) { return FText::FromString(TEXT("Not started")); }
@@ -173,6 +185,18 @@ void UMRSessionRecorder::SaveComment()
 {
 	// 쓰지 못한 의견은 지우지 않음. 진행자가 옮겨 적을 수 있어야 함.
 	if (Record->AddComment(Task(), Comment) || Comment.TrimStartAndEnd().IsEmpty()) { Comment.Reset(); }
+}
+
+bool UMRSessionRecorder::HasLostComment() const
+{
+	return !Record->IsRecording() && !Comment.TrimStartAndEnd().IsEmpty();
+}
+
+void UMRSessionRecorder::DropComment()
+{
+	// 기록에 넣지 못한 의견을 찾을 수 있는 마지막 곳임.
+	if (!Comment.TrimStartAndEnd().IsEmpty()) { UE_LOG(LogMRSessionRecorder, Warning, TEXT("Comment that was not saved, on \"%s\": %s"), *Task(), *Comment); }
+	Comment.Reset();
 }
 
 void UMRSessionRecorder::FindVehicle(const UWorld& World)
@@ -257,8 +281,8 @@ void UMRSessionRecorder::WriteState()
 void UMRSessionRecorder::HandleStarted()
 {
 	// 앞 사람의 과제와 의견이 섞이지 않게 함.
+	DropComment();
 	SelectedTask = 0;
-	Comment.Reset();
 	RecordedVehicle.Reset();
 	bVehicleRecorded = false;
 	RecordedMR.Reset();
