@@ -595,6 +595,7 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 | `align_check` | 확인만 하는 점. 나머지는 위와 같다. **정렬이 얼마나 맞았는지는 이 값으로 말한다** |
 | `marker_fit` | 마지막으로 마커에 맞췄을 때, 보인 마커들과 저장된 배치의 차이(cm). 지금 차 위치의 오차가 아니다 |
 | `marker_found`, `marker_lost` | 마커 번호 |
+| `screen` | 터치 화면에서 누른 것([§3-10](#3-10-실제-터치-화면으로-차-안-조명-바꾸기)). `ambient_power`(1 켬, 0 끔), `ambient_color`(색은 `note`), `ambient_brightness`(%) |
 | `vehicle`, `mode`, `level` | 차량 프로파일 이름, `MR`/`VR`, 레벨 이름 |
 | `recenter` | 추적 원점이 바뀌었거나 헤드셋 세션이 새로 시작됨. 앞뒤의 월드 좌표를 그대로 비교하면 안 된다 |
 
@@ -721,6 +722,55 @@ Universal buck처럼 차마다 벅 세팅이 바뀌면 차량을 바꿀 때마�
 - 파일을 바꾸면 앱을 다시 켠다. 평가를 시작한 뒤에는 바꾸지 않는다.
 - 그림의 밝기는 차 안 조명을 따르지 않는다. 어두운 곳에서도 읽히게 해서 가림만 비교하기 위해서다.
 - 숫자를 바꾸려면 `StudyMarks.py`의 `HEADSET`과 `/XRRecord/T_StudyMarks`를 같이 바꾼다. 그림은 `StudyMarks.py --picture <파일.pdf>`를 2048×2048로 바꾼 것이다.
+
+---
+
+## 3-10. 실제 터치 화면으로 차 안 조명 바꾸기
+
+벅에 단 실제 터치 모니터에 HTML 화면을 띄우고, 거기서 누른 것을 앱이 받아 차 안 조명을 바꾼다. 가상 차에는 모니터 자리에 구멍을 뚫어 **실제 화면이 그대로 보인다**. 지금 되는 기능은 조명(켜기, 색 8개, 밝기 5단계)이다.
+**헤드셋과 실제 터치 모니터에서는 아직 확인하지 않았다(`not-tested`).** 확인 순서는 [체크리스트 §15-12](Headset-Test-Checklist.md#15-12-실제-터치-화면으로-차-안-조명-바꾸기-not-tested).
+
+### 예제 레벨로 바로 시험하기
+
+터치 모니터가 없어도 마우스로 된다.
+
+1. `Scripts/Infotainment.bat`을 더블클릭한다. 조명 화면이 열리고 `Waiting for the car`가 나온다.
+2. `/Game/Map/L_Infotainment`를 열고 플레이한다. 화면이 `Connected to the car`로 바뀐다. 어느 쪽을 먼저 켜도 되고, 앱을 껐다 켜도 저절로 다시 붙는다.
+3. 색이나 밝기를 누른다. 대시보드와 문의 라이트 바, 발밑 조명이 바뀐다.
+4. 헤드셋이면 의자에 앉아 앞을 보고 `E`를 누른 뒤, MR을 켜고 **`N`(마스킹)을 켠다.** 가상 화면 자리에 실물이 보인다.
+
+상자로 만든 운전석이고 실제 차량의 치수가 아니다.
+
+### 실제 벅에서 쓰는 법
+
+1. 터치 모니터를 벅에 달고 **이 앱을 돌리는 PC**에 연결한다(영상과 터치용 USB). 모니터가 두 대 이상이면 Windows의 `태블릿 PC 설정 → 설정`에서 터치를 그 모니터로 지정한다.
+2. `Infotainment.bat`으로 연 창을 그 모니터로 옮기고 `Full screen`을 누른다. 나올 때는 `Esc`.
+3. 차량 Blueprint에 `MR Ambient Light` 컴포넌트를 더한다. 따라 바뀔 조명과 라이트 바 메시의 **Component Tags**에 `Ambient`를 넣는다. 조명의 Mobility는 `Movable`로 한다. 조명의 `Intensity`가 100%일 때의 밝기다. 태그한 메시의 재질은 플레이하는 동안 단색으로 바뀌므로, 라이트 바만 따로 된 메시여야 한다.
+4. 같은 Blueprint에 `Child Actor`를 더하고 Class를 `/Game/Examples/BP_InfotainmentScreen`으로 한다. 이것이 구멍이다. 위치는 실제 모니터 화면의 가운데, **Scale = 실제 길이(cm) ÷ 100**이다(X 두께, Y 폭, Z 높이). 차량 메시의 가상 화면보다 조금 앞으로 나와야 한다.
+5. 차를 맞춘 뒤 구멍의 네 변을 본다. 실제 화면이 잘리면 Scale을 키우고, 모니터 밖의 방이 보이면 줄인다.
+
+### 알아둘 것
+
+- **누르는 손은 구멍 안에서만 보인다.** 구멍 밖의 손은 가상 화면에 덮인다. 손 전체는 Varjo Base Occlusion으로 본다(§2-1).
+- 화면을 누르면 키보드 입력이 브라우저로 간다. `E`나 `N`이 안 먹으면 앱 창을 한 번 클릭한다. 같은 이유로 앱의 소리가 꺼질 수 있다.
+- 헤드셋 없이 PIE로 볼 때 화면을 누르면 에디터가 느려질 수 있다. Editor Preferences의 `Use Less CPU when in Background`를 끄면 된다.
+- 화면에 나오는 켜짐·색·밝기는 누른 값이 아니라 **앱이 지금 쓰는 값**이다. 앱과 떨어지면 `Waiting for the car`가 나오고 눌러도 바뀌지 않는다.
+- 이 PC 안에서만 연결된다. 태블릿이나 다른 PC에서 여는 것은 막아 두었다. 보통 웹사이트도 막지만 완전한 보안은 아니다. 조명보다 중요한 것을 맡기려면 인증을 더한다. 포트는 8020이다. 바꾸려면 `Config/DefaultGame.ini`에 아래를 넣고, 화면 주소 끝에 `?port=8021`을 붙인다.
+
+```ini
+[/Script/GMTCK_MR.MRInfotainmentSubsystem]
+Port=8021
+```
+
+- 세션을 기록하는 중에 누른 것은 `events.csv`에 `screen`으로 남는다([§3-8](#3-8-세션-기록)).
+- 화면은 `Web/Infotainment/index.html` 파일 하나다. 글꼴은 `Plugins/MRBase/Resources/Fonts`의 것을 쓰므로 폴더째 옮길 때 같이 옮긴다. 패키징한 앱에는 들어가지 않는다.
+- Figma 등으로 새 화면을 만들 때는 `ws://127.0.0.1:8020`에 아래 글을 보내면 된다. 바꿀 값만 넣는다. 앱은 연결됐을 때와 값이 바뀔 때마다 네 값을 모두 담아 같은 형식으로 답한다. 답은 이진 프레임으로 오므로 `binaryType = "arraybuffer"`로 받아 UTF-8로 읽는다.
+
+```json
+{"type":"ambient","on":true,"color":"#FF9A1F","brightness":60}
+```
+
+- 기능을 더할 때는 `Source/GMTCK_MR/MRInfotainmentSubsystem.cpp`의 `HandleMessage`에 새 `type`을 더한다. Blueprint에서는 `MR Infotainment`의 `Set Ambient Light`로 같은 값을 바꿀 수 있다.
 
 ---
 
@@ -964,6 +1014,10 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 MRBase에 없�
 | 캘리브 후 다른 마커가 안 잡힌다 | `Stop Marker Tracking When Calibrated`가 켜져 있다 → 끈다 |
 | **넘버패드를 눌러도 차가 안 움직인다** | ① **NumLock 확인** ② 로그에 `Marker offset adjusted`가 찍히는지 본다. 안 찍히면 입력이 도달하지 않은 것이고, 찍히는데 안 움직이면 배치 계산 쪽이다 |
 | 차에 표적과 숫자 카드가 안 보인다 | 시작할 때 데스크톱 화면에 나온 빨간 글이나 로그의 `LogXRStudyMarks`에 이유가 있다. `Saved/StudyMarks.csv`가 없거나 잘못된 줄이 있으면 하나도 나오지 않는다 (§3-9) |
+| 터치 화면에 `Waiting for the car`만 나온다 | 플레이 중인지, 차에 `MR Ambient Light`가 있는지 본다. 로그에 `Port 8020 is in use`가 있으면 앱이 두 개 켜진 것이다. 하나를 끄면 저절로 붙는다 (§3-10) |
+| 터치 화면은 되는데 차 안 조명이 안 바뀐다 | 조명과 라이트 바 메시의 **Component Tags**에 `Ambient`가 있는지, 조명의 Mobility가 `Movable`인지 본다. 로그 `LogMRAmbientLight`에 이유가 있다 (§3-10) |
+| 터치 화면 자리에 실물이 안 보인다 | `N`(마스킹)이 켜졌는지 본다. 켜졌으면 `TouchScreen`이 가상 화면보다 앞에 있는지 본다 (§3-10) |
+| 터치 화면을 누른 뒤 키보드가 안 먹는다 | 키 입력이 브라우저로 간 것이다. 앱 창을 한 번 클릭한다 (§3-10) |
 | 재시작하면 캘리브레이션이 사라진다 | `Saved/MRBase/MarkerCalib_*.json`이 있는지 확인. 없으면 저장이 안 된 것 — `MR.SaveCalibration`을 치면 경로가 로그에 찍힌다 (§3-1) |
 | Learn이 아무것도 안 한다 | 마커가 하나도 안 잡혔다 — 마커 추적이 켜졌는지, 튜닝 창 `Calibration markers`의 `in view` 수를 본다. 로그에 이유가 찍힌다 |
 | 문을 열었더니 차가 튄다 | 차량 보정 마커가 문에 붙어 있다. 보정 마커는 움직이는 부품에 붙이면 안 된다 (§3-1). 문을 따라가게 하려면 다른 번호로 §3-5를 쓴다 |
@@ -972,6 +1026,7 @@ Varjo 예제 맵(`/Game/VRTemplate/Maps/VRTemplateMap`)에 있고 MRBase에 없�
 
 **로그 카테고리**: `LogMRBase`(서브시스템) `LogMRHands`(손) `LogXRRecord`(세션 기록) `LogMRDebug`(마커)
 `LogMRErgo`(착좌) `LogMRPawn`(패널) `LogMRPlacement`(배치·캘리브) `LogMRPoints`(기준점 측정) `LogMRMask`(마스킹)
+`LogMRInfotainment`(터치 화면 연결) `LogMRAmbientLight`(차 안 조명)
 `LogMRVehicle`(차량 로더) `LogMRInput`(입력) `LogMRSpectator`(모니터 화면)
 
 **마커 계측기**: 콘솔에 `MR.DebugMarkers 1`, 또는 고급 창 Diagnostics → `Marker axes and labels` — 플러그인이 보고하는 마커 pose를 **가공 없이** 그린다.

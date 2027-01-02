@@ -35,6 +35,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "WebSocketNetworking",
+			"Enabled": true
+		},
+		{
 			"Name": "OpenXRHandTracking",
 			"Enabled": true
 		},

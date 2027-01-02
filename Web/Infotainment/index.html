@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Infotainment</title>
+<style>
+@font-face{font-family:Pretendard;font-weight:400;src:url("../../Plugins/MRBase/Resources/Fonts/PretendardStd-Regular.ttf")}
+@font-face{font-family:Pretendard;font-weight:600;src:url("../../Plugins/MRBase/Resources/Fonts/PretendardStd-SemiBold.ttf")}
+/* 크기는 화면 높이 기준(vh). 15.6인치에서 1vh가 약 2 mm라 글자 5 mm, 버튼 20 mm 이상이 됨. */
+:root{--light:#2f7bff;--glow:.6;--bg:#0b1014;--fg:#f2f6f8;--dim:#a8b7bf;--panel:#172027;--line:#33434c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font:600 4.4vh/1.2 Pretendard,"Segoe UI",sans-serif;display:grid;grid-template-rows:auto auto 1fr auto 1fr auto;padding:0 5vw 5vh;user-select:none;touch-action:none}
+#bar{height:2.4vh;margin:0 -5vw;background:var(--light);opacity:var(--glow);box-shadow:0 0 12vh 3vh var(--light)}
+header{display:flex;align-items:center;gap:3vw;padding-top:6vh}
+h1{font-size:6.4vh;font-weight:600;margin:0;flex:1}
+button{font:inherit;color:var(--fg);background:var(--panel);border:.4vh solid var(--line);border-radius:2.4vh;min-height:12vh;padding:0 3vw;cursor:pointer}
+button:active{filter:brightness(1.35)}
+button:focus-visible{outline:.6vh solid var(--fg);outline-offset:.6vh}
+#power{min-width:19vw}
+#power[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#colors{display:grid;grid-template-columns:repeat(8,1fr);gap:1.6vw;align-self:center}
+#colors button{height:19vh;padding:0;background:var(--c);border-color:transparent}
+#colors button[aria-pressed=true]{border:1.1vh solid var(--bg);outline:.9vh solid var(--fg)}
+.label{display:flex;justify-content:space-between;color:var(--dim)}
+.label b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+#levels{display:grid;grid-template-columns:repeat(5,1fr);gap:1.2vw;align-self:center}
+#levels button{height:15vh;padding:0}
+#levels button.lit{background:var(--light);border-color:var(--light)}
+footer{display:flex;align-items:center;gap:1vw;color:var(--dim);font-size:3.2vh}
+#state{flex:1;display:flex;align-items:center;gap:1vw}
+#state::before{content:"";width:2vh;height:2vh;border-radius:50%;background:#e3a33a}
+body.linked #state::before{background:#45c486}
+footer button{min-height:10vh;font-size:3.2vh}
+body:not(.linked) :is(#power,#colors,#levels){opacity:.35;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<header><h1>Ambient light</h1><button id="power" aria-pressed="false">Off</button></header>
+<div id="colors" role="group" aria-label="Color"></div>
+<div class="label"><span>Brightness</span><b id="percent"></b></div>
+<div id="levels" role="group" aria-label="Brightness"></div>
+<footer><span id="state" role="status">Waiting for the car</span><button id="full">Full screen</button></footer>
+<script>
+// Port of MRInfotainmentSubsystem (Config/DefaultGame.ini). Another one: index.html?port=8021
+const PORT = new URLSearchParams(location.search).get("port") || 8020;
+const COLORS = [["Blue","#2F7BFF"],["Ice","#8FE3FF"],["Green","#25C267"],["Amber","#FF9A1F"],["Red","#FF3B3B"],["Pink","#FF5FA8"],["Violet","#8A5BFF"],["White","#FFF4E6"]];
+const LEVELS = [20, 40, 60, 80, 100];
+const $ = id => document.getElementById(id);
+let socket = null, light = null;
+
+// Only the app changes the values. This page shows what the app answered, so the two never disagree.
+function press(change) {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "ambient", ...change }));
+}
+function onPress(element, action) {
+  element.addEventListener("pointerdown", event => { if (event.isPrimary && event.button === 0) action(); });
+  // Enter and Space. A finger also ends in a click, but with detail 1.
+  element.addEventListener("click", event => { if (event.detail === 0) action(); });
+}
+function show() {
+  document.body.classList.toggle("linked", !!light);
+  $("state").textContent = light ? "Connected to the car" : "Waiting for the car";
+  if (!light) return;
+  const root = document.documentElement.style;
+  root.setProperty("--light", light.color);
+  root.setProperty("--glow", light.on ? Math.max(light.brightness / 100, .15) : 0);
+  $("power").textContent = light.on ? "On" : "Off";
+  $("power").setAttribute("aria-pressed", light.on);
+  $("percent").textContent = light.brightness + " %";
+  for (const button of $("colors").children) button.setAttribute("aria-pressed", button.dataset.color === light.color);
+  for (const button of $("levels").children) {
+    button.classList.toggle("lit", light.on && +button.dataset.level <= light.brightness);
+    button.setAttribute("aria-pressed", +button.dataset.level === light.brightness);
+  }
+}
+function connect() {
+  const mine = socket = new WebSocket(`ws://127.0.0.1:${PORT}`);
+  mine.binaryType = "arraybuffer";
+  mine.onmessage = event => {
+    const message = JSON.parse(typeof event.data === "string" ? event.data : new TextDecoder().decode(event.data));
+    if (message.type === "ambient") { light = message; show(); }
+  };
+  // Also called when the app was not running yet. Keeps trying, so the order of starting does not matter.
+  mine.onclose = () => { light = null; show(); setTimeout(connect, 1000); };
+}
+
+for (const [name, color] of COLORS) {
+  const button = document.createElement("button");
+  button.dataset.color = color; button.ariaLabel = name; button.style.setProperty("--c", color);
+  onPress(button, () => press({ color }));
+  $("colors").append(button);
+}
+for (const level of LEVELS) {
+  const button = document.createElement("button");
+  button.dataset.level = level; button.ariaLabel = level + " %";
+  onPress(button, () => press({ brightness: level }));
+  $("levels").append(button);
+}
+onPress($("power"), () => press({ on: !light?.on }));
+// Full screen is only allowed on a click, not on a touch that has just begun.
+$("full").onclick = () => document.documentElement.requestFullscreen();
+document.onfullscreenchange = () => { $("full").hidden = !!document.fullscreenElement; };
+document.oncontextmenu = event => event.preventDefault();
+show();
+connect();
+</script>
+</body>
+</html>
