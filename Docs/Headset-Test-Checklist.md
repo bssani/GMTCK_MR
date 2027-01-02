@@ -435,6 +435,7 @@ base station 추적은 원점이 base station에 묶여 있어서, inside-out보
 - [ ] 한 사람이 과제 두 개를 한다. 진행자가 시작·끝·평점·의견을 창에서 누르는 것이 진행을 늦추지 않는가. 불편한 점을 적는다.
 - [ ] 의견을 한글로 친다. 마지막 글자를 조합하는 중에 바로 `Save`를 눌러도 그 글자까지 `events.csv`에 남는가. 치는 동안 `N` 같은 단축키가 동작하지 않는가.
 - [ ] `Scripts/SessionReport.bat`을 더블클릭한다. 방금 한 과제의 시간·평점·의견이 맞는가. `Check before using`에 나온 것이 실제와 맞는가.
+- [ ] 헤드셋을 연결한 채 앱을 `-nohmd`로 켜서([Operating-Guide §3-8](Operating-Guide.md#실물과-비교하기)) 같은 번호로 같은 과제를 기록한다. `session.json`의 `headset`이 `none`인가. 보고서의 `Headset against the real buck`에 그 사람이 짝지어 나오는가.
 
 ## 아무 반응이 없는 키 (제거된 매핑)
 
