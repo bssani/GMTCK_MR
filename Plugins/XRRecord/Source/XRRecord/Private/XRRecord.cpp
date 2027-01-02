@@ -1,0 +1,4 @@
+// Copyright GMTCK CX.
+#include "Modules/ModuleManager.h"
+
+IMPLEMENT_MODULE(FDefaultModuleImpl, XRRecord);

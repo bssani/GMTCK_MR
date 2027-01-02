@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.7",
+	"EngineAssociation": "5.8",
 	"Category": "",
 	"Description": "",
 	"Modules": [
@@ -19,12 +19,57 @@
 			]
 		},
 		{
-			"Name": "CXMR",
+			"Name": "MRBase",
+			"Enabled": true
+		},
+		{
+			"Name": "XRHands",
+			"Enabled": true
+		},
+		{
+			"Name": "XRVehicle",
+			"Enabled": true
+		},
+		{
+			"Name": "XRRecord",
+			"Enabled": true
+		},
+		{
+			"Name": "WebSocketNetworking",
 			"Enabled": true
 		},
 		{
 			"Name": "OpenXRHandTracking",
 			"Enabled": true
+		},
+		{
+			"Name": "ModelContextProtocol",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
+			"Name": "EditorToolset",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
+			"Name": "AutomationTestToolset",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
+			"Name": "UnrealAgent",
+			"Enabled": false
+		},
+		{
+			"Name": "McpAutomationBridge",
+			"Enabled": false
 		}
 	]
 }

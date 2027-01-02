@@ -74,7 +74,7 @@ Plugins/**/Intermediate/*
 # Cache files for the editor to use
 DerivedDataCache/*
 
-# Dev tooling — NOT part of the CXMR template (the template is cloned per-program).
+# Dev tooling — NOT part of the MRBase template (the template is cloned per-program).
 # UnrealAgent: in-editor MCP server (Claude bridge). .mcp.json: machine-local MCP config.
 Plugins/UnrealAgent/
 Plugins/McpAutomationBridge/
@@ -97,7 +97,7 @@ skills-lock.json
 # .claude/settings.json 뿐 — skill/MCP 설정은 여기 두고 리포에서 뺀다.
 .claude/settings.local.json
 
-# Varjo / UE 템플릿에서 넘어온 샘플 콘텐츠 — CXMR 템플릿의 일부가 아니다.
+# Varjo / UE 템플릿에서 넘어온 샘플 콘텐츠 — MRBase 템플릿의 일부가 아니다.
 # 프로그램별 프로젝트에서 필요하면 각자 임포트한다.
 Content/VRTemplate/
 Content/VarjoContent/

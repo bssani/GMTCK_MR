@@ -17,7 +17,7 @@
 3. 애셋 확인 — `PP_MR`은 `Opacity`를 출력하고 `BlendableOutputAlpha`가 켜져 있다
 
 **왜 이런 머티리얼이었나**: Varjo 예제는 **불투명한 가상 방**을 전제로 거기에 구멍을 뚫는다.
-그 전제에서는 바깥 알파를 1로 두는 게 옳다. CXMR은 반대로 **배경 자체가 패스스루**여야 하므로
+그 전제에서는 바깥 알파를 1로 두는 게 옳다. MRBase는 반대로 **배경 자체가 패스스루**여야 하므로
 같은 레시피가 정면으로 충돌한다. 예제에서 그대로 옮겨온 것이 화근이었다.
 
 **→ 조치는 §3의 A안.** 나머지 세 용의자(scene color format / TSR 알파 / 알파 전파)는
@@ -65,11 +65,11 @@ Varjo는 패스스루를 직접 합성하지 않는다. OpenXR 컴포지터의 a
 리빌드했다면 콘솔에:
 
 ```
-CXMR.DumpMRState
+MR.DumpMRState
 ```
 
 한 번에 전부 찍힌다. **콘솔로는 못 보는 것이 하나 들어 있다** — Varjo 플러그인이 판단하는
-MR 상태와 CXMR이 캐시한 상태의 대조다. 둘이 어긋나면 알파 이전에 그게 원인이다.
+MR 상태와 MRBase가 캐시한 상태의 대조다. 둘이 어긋나면 알파 이전에 그게 원인이다.
 
 리빌드 전이면 콘솔에 아래를 하나씩 쳐서 값만 읽는다(변경 아님):
 
@@ -158,12 +158,12 @@ ShowFlag.PostProcessing 0
 
 ### A인 경우의 머티리얼 수정
 
-`/CXMR/Core/Materials/PP_MR`:
+`/MRBase/Core/Materials/PP_MR`:
 - 구멍(`CustomDepth < SceneDepth` **이고** `MRMask`=1) → Opacity 0 (지금과 동일)
 - **그 외** → 상수 1.0 대신 **1 − `SceneTexture:PostProcessInput0` 알파**. ⚠️ 언리얼 내부 알파는 0 = 불투명이라
   뒤집어야 한다. 그대로 통과시키면 VR이 반투명해지고 MR은 검은 화면이 된다(2026-09-14 실기)
 
-⚠️ `PP_MR`은 `/CXMR/` 공용 콘텐츠다 — 고치면 모든 프로그램에 영향이 간다.
+⚠️ `PP_MR`은 `/MRBase/` 공용 콘텐츠다 — 고치면 모든 프로그램에 영향이 간다.
 ⚠️ 수정 후 **`N`(마스킹) 회귀 확인 필수** — 마스크 큐브 구멍은 계속 뚫려야 한다.
 
 ### B를 택할 때 주의
@@ -180,5 +180,5 @@ ShowFlag.PostProcessing 0
 
 - OpenXR 스왑체인 포맷이 알파를 담는가
 - `r.DefaultBackBufferPixelFormat=4`가 이 엔진 버전에서 알파를 가진 포맷인가
-- 레벨에 알파 1을 쓰는 전역 요소가 남아 있는가 (`B`로 안 숨는 액터 — `CXMRSceneObjectComponent`가
+- 레벨에 알파 1을 쓰는 전역 요소가 남아 있는가 (`B`로 안 숨는 액터 — `MRSceneObjectComponent`가
   안 붙은 배경물. `Operating-Guide.md` §5의 경고)

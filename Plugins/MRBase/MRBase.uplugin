@@ -1,0 +1,43 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "MRBase",
+	"Description": "Reusable mixed reality base for Varjo headsets: placement, marker calibration, masking and operator controls.",
+	"Category": "Other",
+	"CreatedBy": "Philip Choi",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": true,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "MRBase",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [
+				"Win64"
+			]
+		},
+		{
+			"Name": "MRBaseEditor",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit",
+			"PlatformAllowList": ["Win64"]
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "VarjoOpenXR",
+			"Enabled": true
+		},
+		{
+			"Name": "XRHands",
+			"Enabled": true
+		}
+	]
+}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 컨트롤 창 시안 원본. 명세: ../control-window.md. 브라우저로 열어 상황 버튼으로 상태를 바꿔 본다.
      게시본: https://claude.ai/artifact/4nuryji6K37fTp7a4mxsZw (글꼴만 woff2, 내용 같음) -->
-<title>CXMR Control Redesign</title>
+<title>MR Control Redesign</title>
 <style>
 @font-face { font-family: "Pretendard"; src: url("fonts/PretendardStd-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Pretendard"; src: url("fonts/PretendardStd-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
@@ -255,7 +255,7 @@ details.setup ol b { color: var(--ink); font-weight: 500; }
 
 <div class="page">
   <header class="intro">
-    <h1>CXMR Control redesign</h1>
+    <h1>MR Control redesign</h1>
     <p>The operator window the facilitator keeps on the monitor while the reviewer wears the XR-4, and the separate advanced settings window. Clickable, not connected to Unreal. Values and vehicles are examples.</p>
   </header>
 
@@ -270,8 +270,8 @@ details.setup ol b { color: var(--ink); font-weight: 500; }
 
   <div class="desk">
     <!-- ================= main operator window ================= -->
-    <section class="win" id="mainWin" aria-label="CXMR Control window">
-      <div class="titlebar"><span class="app"></span><span class="grow">CXMR Control</span><span class="wctl" aria-hidden="true"><span>—</span><span>▢</span><span>✕</span></span></div>
+    <section class="win" id="mainWin" aria-label="MR Control window">
+      <div class="titlebar"><span class="app"></span><span class="grow">MR Control</span><span class="wctl" aria-hidden="true"><span>—</span><span>▢</span><span>✕</span></span></div>
 
       <div class="band">
         <div class="band-top">
@@ -336,8 +336,8 @@ details.setup ol b { color: var(--ink); font-weight: 500; }
     </section>
 
     <!-- ================= advanced settings window ================= -->
-    <section class="win" id="advWin" aria-label="CXMR Advanced settings window">
-      <div class="titlebar"><span class="app"></span><span class="grow">CXMR Advanced settings</span><span class="wctl"><span aria-hidden="true">—</span><button type="button" id="closeAdv" aria-label="Close advanced settings">✕</button></span></div>
+    <section class="win" id="advWin" aria-label="MR Advanced settings window">
+      <div class="titlebar"><span class="app"></span><span class="grow">MR Advanced settings</span><span class="wctl"><span aria-hidden="true">—</span><button type="button" id="closeAdv" aria-label="Close advanced settings">✕</button></span></div>
       <div class="tabs" role="tablist" aria-label="Advanced sections" id="advTabs"></div>
       <div class="adv-body" id="advBody"></div>
     </section>
@@ -367,7 +367,7 @@ details.setup ol b { color: var(--ink); font-weight: 500; }
   const VEHICLES = [{ id: "A", name: "Preview vehicle A" }, { id: "B", name: "Preview vehicle B" }];
   const STEPS = [0.1, 1, 5];
 
-  // reg = tunable ID in the CXMR registry ("new" = add it). readout/action rows are not settings.
+  // reg = tunable ID in the MRBase registry ("new" = add it). readout/action rows are not settings.
   const SETTINGS = [
     { id: "startMR", reg: "new: MR.StartInMR", tab: "MR", group: "Startup", label: "Start in MR", help: "Switch to MR as soon as the headset session is running.", type: "toggle", def: true },
     { id: "depthTest", reg: "Depth.Test", tab: "MR", group: "Real objects", label: "Real objects in front of the car", help: "Hands and nearby real objects cover the virtual car instead of disappearing behind it. Leave off when Occlusion is on in Varjo Base.", type: "toggle", def: false },
@@ -414,7 +414,7 @@ details.setup ol b { color: var(--ink); font-weight: 500; }
     { id: "rdMonitor", reg: "Spectator.Output", tab: "Diagnostics", group: "Monitor", label: "Monitor picture", type: "readout", value: () => S.values.specMode === "Headset mirror" ? "Headset mirror" : "Spectator camera, 1920 × 1080" },
     { id: "tracking", reg: "Diagnostics.MarkerTracking", tab: "Diagnostics", group: "Tracking", label: "Marker tracking", help: "Leave on. Turning it off stops calibration and restore.", type: "toggle", def: true },
     { id: "dynamicAll", reg: "new: Diagnostics.DynamicMarkers", tab: "Diagnostics", group: "Tracking", label: "Dynamic tracking for all markers", help: "For checking moving markers only. Markers follow movement faster but jitter more, so calibration is less accurate while this is on. Marker labels show each marker's mode. Not saved.", type: "toggle", def: false },
-    { id: "dump", reg: "new: CXMR.DumpMarkers", tab: "Diagnostics", group: "Logs", label: "Write marker positions to log", type: "action" },
+    { id: "dump", reg: "new: MR.DumpMarkers", tab: "Diagnostics", group: "Logs", label: "Write marker positions to log", type: "action" },
     { id: "mrState", reg: "Diagnostics.MRState", tab: "Diagnostics", group: "Logs", label: "Write MR state to log", type: "action" }
   ];
   const isSetting = s => s.type !== "readout" && s.type !== "action";

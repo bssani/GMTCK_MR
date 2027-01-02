@@ -51,23 +51,25 @@
 에디터를 닫고 실행한다.
 
 ```
-"C:\Program Files\Epic Games\UE_5.7\Engine\Build\BatchFiles\Build.bat" GMTCK_MREditor Win64 Development -Project="C:\Git\GMTCK_MR\GMTCK_MR.uproject" -WaitMutex -DisableAdaptiveUnity
+"C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" GMTCK_MREditor Win64 Development -Project="C:\Git\GMTCK_MR\GMTCK_MR.uproject" -WaitMutex -DisableAdaptiveUnity
 ```
 
-- 통과 기준: `Result: Succeeded`, CXMR·GMTCK_MR 모듈의 `warning`·`error` 0.
+- 통과 기준: `Result: Succeeded`, MRBase·GMTCK_MR 모듈의 `warning`·`error` 0.
 - **`-DisableAdaptiveUnity`는 커밋 전 확인 빌드에 붙인다.** 평소 빌드는 git에서 바뀐 파일을 unity 밖에서 따로 컴파일해 익명 네임스페이스 이름 충돌이 안 보인다. 헤드셋 PC의 첫 빌드는 unity 빌드라 거기서 터진다(2026-09-15).
-- 로컬 도구 플러그인(UnrealAgent, McpAutomationBridge)도 함께 빌드된다. 거기서 나온 경고·오류는 따로 적고 소스는 고치지 않는다.
+- 다른 세션이 5.8로 다른 프로젝트를 빌드하고 있으면 `Build.bat is already running`이 나오고 순서를 기다린다. 멈춘 것이 아니니 상대 프로세스를 끄지 않는다.
 
 ### 2.3 자동화 시험
 
 2026-10-07 Codex가 쓴 명령이다(헤드셋 없이, 화면 밖 렌더링).
 
 ```
-"C:\Program Files\Epic Games\UE_5.7\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\Git\GMTCK_MR\GMTCK_MR.uproject" -unattended -nop4 -nosplash -RenderOffscreen -nohmd -nocef -ddc=InstalledNoZenLocalFallback -SharedDataCachePath=None -ShaderWorkingDir="C:\Git\GMTCK_MR\Intermediate\ShaderWorking" -ExecCmds="Automation RunTests CXMR.;Quit" -TestExit="Automation Test Queue Empty" -abslog="C:\Git\GMTCK_MR\Saved\<이름>.log"
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "C:\Git\GMTCK_MR\GMTCK_MR.uproject" -unattended -nop4 -nosplash -RenderOffscreen -nohmd -nocef -ddc=InstalledNoZenLocalFallback -SharedDataCachePath=None -ShaderWorkingDir="C:\Git\GMTCK_MR\Intermediate\ShaderWorking" -ExecCmds="Automation RunTests MRBase.+GMTCK_MR.+VRProjectKit.;Quit" -TestExit="Automation Test Queue Empty" -abslog="C:\Git\GMTCK_MR\Saved\<이름>.log"
 ```
 
-- 바꾼 부분만 돌릴 때는 `CXMR.` 대신 `CXMR.Alignment`처럼 좁힌다. 지금 접두어: `CXMR.Alignment`, `CXMR.Panels`, `CXMR.Parts`, `CXMR.Regression`, `CXMR.ReviewFix`, `CXMR.ReviewState`, `CXMR.USB`.
+- `GMTCK_MR.`은 여러 플러그인을 같이 쓰는 시험, `VRProjectKit.`은 공용 플러그인(`XRVehicle`, `XRRecord`)에 든 시험이다.
+- 바꾼 부분만 돌릴 때는 `MRBase.` 대신 `MRBase.Alignment`처럼 좁힌다. 지금 접두어: `MRBase.Alignment`, `MRBase.Hands`, `MRBase.MarkerCargo`, `MRBase.MarkerDoor`, `MRBase.MarkerFollower`, `MRBase.Panels`, `MRBase.Parts`, `MRBase.PointAlignment`, `MRBase.Regression`, `MRBase.ReviewFix`, `MRBase.ReviewState`, `MRBase.USB`.
 - 결과: 로그의 `Found N automation tests`, 각 `Result={Success}`, `TEST COMPLETE. EXIT CODE: 0`.
+- 세션 보고서(`Scripts/SessionReport.py`)의 시험은 에디터 없이 `py Scripts/test_session_report.py`로 돌린다. `events.csv`나 `session.json`에 쓰는 내용을 바꾸면 이것도 돌린다. 표적 인쇄(`Scripts/StudyMarks.py`)의 시험은 `py Scripts/test_study_marks.py`다.
 - **자동화 시험 통과는 헤드셋 시험 통과가 아니다.** 마커·손 추적·패스스루·깊이는 헤드셋에서만 확인된다.
 
 ### 2.4 프로젝트 브랜치에 템플릿 변경 넣기
@@ -88,12 +90,24 @@
 
 ## 3. 에디터 MCP
 
-에디터 안 UnrealAgent 서버 `http://localhost:55559/mcp`에 HTTP로 붙는다. 에디터가 열려 있을 때만 동작한다.
+UE 5.8 엔진에 들어 있는 공식 플러그인 `ModelContextProtocol`을 쓴다(2026-12-30, 그전에는 UnrealAgent). 주소는 `http://127.0.0.1:8010/mcp`이고 에디터가 열려 있을 때만 동작한다. 기본 포트 8000은 이 PC의 다른 UE 프로젝트가 쓰므로, 엉뚱한 에디터에 붙지 않게 8010으로 나눴다.
 
-| 클라이언트 | 이름 | 등록 위치 |
-|---|---|---|
-| Claude Code | `unreal` | 리포 루트 `.mcp.json`(이 PC 전용, `.gitignore`) |
-| Codex | `unreal` | 리포 `.codex/config.toml`(이 PC 전용, `.gitignore`). 2026-10-14 기준 등록만 확인했고 Codex에서 호출해 본 기록은 없다 |
+| 무엇 | 어디 |
+|---|---|
+| 플러그인 켜기 | `GMTCK_MR.uproject` — `ModelContextProtocol`, `EditorToolset`, `AutomationTestToolset`. 모두 에디터 타깃 전용이라 패키지 빌드에는 안 들어간다 |
+| 포트와 자동 시작 | `Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini`(이 PC 전용) |
+| Claude Code 등록 | 리포 루트 `.mcp.json`의 `unreal-mcp`(이 PC 전용, `.gitignore`) |
+| Codex 등록 | 리포 `.codex/config.toml`의 `unreal-mcp`(이 PC 전용, `.gitignore`) |
+
+새 PC에서는 위 ini에 아래를 넣고 에디터를 다시 켠다.
+
+```ini
+[/Script/ModelContextProtocolEngine.ModelContextProtocolSettings]
+ServerPortNumber=8010
+bAutoStartServer=True
+```
+
+도구는 `list_toolsets` → `describe_toolset` → `call_tool` 순서로 찾아서 부른다. 다른 도구 묶음이 필요하면 `.uproject`에 그 Toolset 플러그인을 더한다. 한꺼번에 켜는 `AllToolsets`는 GAS·PCG·Niagara까지 끌어오므로 쓰지 않는다.
 
 에디터와 빌드가 작업 폴더 하나를 같이 쓰므로 한 작업 안에서 순서를 지킨다: 코드 단계(에디터 닫힘, 빌드·시험) → 에디터 단계(에디터 열림, MCP) → 다시 코드가 필요하면 에디터를 닫고 코드 단계로.
 

@@ -1,0 +1,10 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "XR Hands",
+  "Description": "What tracked hands touch and grab, shared by VR and MR projects. Works with any headset plugin",
+  "Category": "Virtual Reality",
+  "CanContainContent": false,
+  "Modules": [{"Name": "XRHands", "Type": "Runtime", "LoadingPhase": "Default"}]
+}
